@@ -417,10 +417,10 @@ function svPick(R,steady,cur,far){
  for(const i of GR.idx){if(!room(i)||Math.abs(Math.log(GR.rpm[i]/want))>mn+.01)continue;const t=i*GR.hop+GR.off,d=far?-GR.run[i]:cur===null?0:Math.abs(t-cur);if(d<bd){bd=d;best=t}}
  return best;
 }
-function svVoice(p,t,R,fade){
+function svVoice(p,t,R,fade,xf=SXF){
  const src=ac.createBufferSource(),g=ac.createGain(),rate=Math.min(2,Math.max(.5,R/(svRpm(p)||R)));
  src.buffer=GR.buf;src.playbackRate.setValueAtTime(rate,t);
- if(fade){g.gain.setValueAtTime(0,t);g.gain.setValueCurveAtTime(FIN,t,SXF)}else g.gain.value=1;
+ if(fade){g.gain.setValueAtTime(0,t);g.gain.setValueCurveAtTime(FIN,t,xf)}else g.gain.value=1;
  src.connect(g).connect(svBus);src.start(t,p);
  const v={src,g,pos:p,rate,t,end:null};svAll.push(v);return v;
 }
@@ -432,7 +432,7 @@ function schedGrains(on,load){
  if(!on||!GR){svReset();return}
  const now=ac.currentTime,R=Math.max(S.rpm,300),steady=Math.abs(S.dr)<R*.07;
  if(!svBus){svBus=ac.createGain();svBus.connect(A.lpE)}
- svBus.gain.setTargetAtTime(.66*(S.cut>0?.35:1)*(S.duck>0?.3:1),now,S.duck>0?.03:.08);
+ svBus.gain.setTargetAtTime(.66*(.62+.38*load)*(S.cut>0?.35:1)*(S.duck>0?.3:1),now,S.duck>0?.03:S.cut>0?.05:.12);
  // advance each voice's read position by what it played since the last frame
  const dt=svA?now-svT:0;svT=now;
  for(const v of svAll){if(now>v.t)v.pos+=Math.min(dt,now-v.t)*v.rate}
@@ -443,12 +443,14 @@ function schedGrains(on,load){
  const rs=svRpm(svA.pos),mis=rs>0?Math.abs(Math.log(rs/R)):9,age=now-svSeg,endSoon=svRpm(svA.pos+.15)<=0;
  // when the playing spot is about to run out, loop to the matching spot with the most audio ahead
  const cand=age>.05?svPick(R,steady,svA.pos,endSoon):null,gain=cand===null?0:mis-Math.abs(Math.log(svRpm(cand)/R));
- if(cand!==null&&((gain>STOL&&age>SMIN)||gain>.15||endSoon)){
+ // steady or falling revs: the rate keeps the pitch exact, so allow more drift and fade longer (fewer, softer joins)
+ const fall=S.dr<0,tol=steady?.2:fall?.13:STOL,xf=steady?.3:fall?.2:SXF;
+ if(cand!==null&&((gain>tol&&age>SMIN)||gain>tol+.1||endSoon)){
   const t=now+.02,ref=svA.pos+(t-now)*svA.rate,p=gAlign(ref,cand,R);
-  const o=svA;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.setValueCurveAtTime(FOUT.map(x=>x*o.g.gain.value),t,SXF);o.end=t+SXF+.02;o.src.stop(o.end);
-  svA=svVoice(p,t,R,true);svSeg=now;
+  const o=svA;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.setValueCurveAtTime(FOUT.map(x=>x*o.g.gain.value),t,xf);o.end=t+xf+.02;o.src.stop(o.end);
+  svA=svVoice(p,t,R,true,xf);svSeg=now;
  }
- for(const v of svAll){const r=svRpm(v.pos)||R;v.rate=Math.min(2,Math.max(.5,R/r));v.src.playbackRate.setValueAtTime(v.rate,Math.max(now,v.t))}
+ for(const v of svAll){const r=svRpm(v.pos)||R;v.rate=Math.min(2,Math.max(.5,R/r));if(now>v.t+.005)v.src.playbackRate.setTargetAtTime(v.rate,now,.025)}
 }
 function ensureCtx(){
  if(ac)return ac;
@@ -767,12 +769,12 @@ $('car').onchange=e=>{
 };
 
 /* ---------- GPS sync ---------- */
-const G={id:null,kmh:0,acc:0,thr:0,last:null,accu:0,fix:false},gb=$('gpsBtn');
+const G={id:null,kmh:0,acc:0,thr:0,last:null,accu:0,fix:false,a:0,t:0,pk:null,vs:0,gt:0},gb=$('gpsBtn');
 function hav(a,b){const R=6371000,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function gpsOn(){
  if(!navigator.geolocation){toast('อุปกรณ์หรือเบราว์เซอร์นี้ไม่รองรับ GPS');return}
  if(window.isSecureContext===false){toast('GPS ใช้ได้เฉพาะหน้าที่เปิดผ่าน https');return}
- S.gps=true;G.fix=false;G.last=null;G.kmh=0;gb.classList.add('wait');gb.setAttribute('aria-pressed','true');toast('กำลังหาสัญญาณ GPS…');
+ S.gps=true;G.fix=false;G.last=null;G.kmh=0;G.a=0;G.pk=null;G.vs=S.v;gb.classList.add('wait');gb.setAttribute('aria-pressed','true');toast('กำลังหาสัญญาณ GPS…');
  try{G.id=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}catch(e){onErr({code:1})}
 }
 function gpsOff(){if(G.id!==null)try{navigator.geolocation.clearWatch(G.id)}catch(e){}G.id=null;S.gps=false;G.fix=false;G.kmh=G.thr=G.acc=0;gb.classList.remove('wait','on');gb.setAttribute('aria-pressed','false')}
@@ -780,17 +782,33 @@ function onPos(p){
  const c=p.coords,here={lat:c.latitude,lon:c.longitude,t:p.timestamp||Date.now()};let kmh=null;
  if(c.speed!=null&&isFinite(c.speed))kmh=c.speed*3.6;
  else if(G.last&&c.accuracy<35){const dt=(here.t-G.last.t)/1000;if(dt>.4)kmh=hav(G.last,here)/dt*3.6}
- G.last=here;G.accu=c.accuracy||0;if(kmh!==null)G.kmh=kmh<2?0:Math.min(kmh,400);
+ G.last=here;G.accu=c.accuracy||0;
+ if(kmh!==null){
+  kmh=kmh<2?0:Math.min(kmh,400);const now=performance.now();
+  // acceleration between fixes (km/h per s), smoothed; used to glide the speed between the ~1 s GPS updates
+  if(G.pk!==null){const fd=(now-G.t)/1000;if(fd>.2&&fd<3){const a=Math.max(-40,Math.min(40,(kmh-G.pk)/fd));G.a+=(a-G.a)*.55}else if(fd>=3)G.a=0}
+  G.pk=kmh;G.kmh=kmh;G.t=now;
+ }
  if(!G.fix){G.fix=true;gb.classList.remove('wait');gb.classList.add('on');toast('เชื่อมต่อ GPS แล้ว ความเร็วจริงจะขับมาตรวัดและเสียง')}
 }
 function onErr(e){if(e.code===3){toast('ยังหาสัญญาณ GPS ไม่เจอ ลองไปที่โล่ง');return}gpsOff();toast(e.code===1?'เบราว์เซอร์ไม่อนุญาตให้ใช้ตำแหน่ง ถ้าเปิดอยู่ในหน้า claude.ai ระบบจะบล็อก GPS ให้เปิดไฟล์นี้ผ่าน https บนมือถือแทน':'อ่านค่า GPS ไม่ได้')}
 gb.onclick=()=>S.gps?(gpsOff(),toast('ปิด GPS แล้ว กลับไปโหมดจำลอง')):gpsOn();
-function gpsFollow(dt){const pv=S.v;S.v+=(G.kmh-S.v)*Math.min(1,dt*2.5);G.acc+=((S.v-pv)/dt-G.acc)*Math.min(1,dt*3);G.thr=Math.max(0,Math.min(1,G.acc/5+(S.v>3&&G.acc>-1.5?.12:0)))}
+function gpsFollow(dt){
+ // GPS gives a speed about once a second: extrapolate along the measured acceleration until the next fix,
+ // then pass it through two smoothing stages so the speed (and so the RPM) moves as a continuous curve
+ const age=G.t?Math.min(1.2,(performance.now()-G.t)/1000):0,pred=Math.max(0,G.kmh+G.a*age);
+ G.vs+=(pred-G.vs)*Math.min(1,dt*4);S.v+=(G.vs-S.v)*Math.min(1,dt*4);
+ G.acc=G.a;
+ const want=S.v<3&&G.a<1?0:G.a<-2.5?0:Math.max(0,Math.min(1,.2+G.a/14));
+ G.thr+=(want-G.thr)*Math.min(1,dt*(want>G.thr?2:1.4));
+}
 function gpsDrive(dt){
- const k=g=>RAT[g-1]*FD*K;if(S.gear===0)S.gear=1;let r=S.v*k(S.gear);
- if(S.shift<=0){if(S.gear<car.gears&&r>car.limit*.32+S.thr*car.limit*.5){S.gear++;S.shift=.15}else if(S.gear>1&&r<car.idle+500){S.gear--;S.shift=.15}}
+ const k=g=>RAT[g-1]*FD*K;if(S.gear===0)S.gear=1;let r=S.v*k(S.gear);G.gt+=dt;
+ // gear changes: at least 1.5 s in a gear (no hunting), then the revs glide to the new gear over ~0.3 s
+ if(S.shift<=0&&G.gt>1.5){if(S.gear<car.gears&&r>car.limit*.32+S.thr*car.limit*.5){S.gear++;S.shift=.3;G.gt=0}else if(S.gear>1&&r<car.idle+500){S.gear--;S.shift=.3;G.gt=0}}
  r=S.v*k(S.gear);
- if(r<car.idle+150){S.free+=((car.idle+S.thr*1500)-S.free)*dt*4;S.rpm=Math.max(r,S.free)}else{S.rpm=r;S.free=r}
+ let tr;if(r<car.idle+150){S.free+=((car.idle+S.thr*1500)-S.free)*dt*4;tr=Math.max(r,S.free)}else{tr=r;S.free=r}
+ S.rpm+=(tr-S.rpm)*Math.min(1,dt*(S.shift>0?8:12));
 }
 
 /* ---------- simulation ---------- */
@@ -865,7 +883,7 @@ function xfade(keys,r){
 }
 function updAudio(){
  if(!ac)return;const t=ac.currentTime,tc=.025,run=S.state==='run',r=Math.max(S.rpm,300);
- const load=S.blip>0?1:(S.cut>0||S.shift>0)?0:S.thr,real=realMode();
+ const load=S.blip>0?1:S.cut>0?0:S.shift>0?(S.gps?S.thr*.45:0):S.thr,real=realMode();
  const set=(p,v,c=tc)=>p.setTargetAtTime(v,t,c);
  // ---- sample layers ----
  const audible=run&&real&&t>=S.loopAt;
@@ -879,7 +897,8 @@ function updAudio(){
   if(hasDecel){set(L.deceleration.g.gain,offness);set(L.deceleration.src.playbackRate,Math.min(3,Math.max(.3,r/REF.deceleration)))}
   const ex=['exhaust-low','exhaust-mid','exhaust-high'].filter(k=>L[k]),wx=xfade(ex,r);
   for(const k of ex){set(L[k].g.gain,wx[k]*(.45+.55*load));set(L[k].src.playbackRate,Math.min(3,Math.max(.3,r/REF[k])))}
-  set(A.lpE.frequency,(hasDecel||GR)?18000:2500+load*15500);
+  if(GR&&!hasDecel)A.lpE.frequency.setTargetAtTime(4200+load*13800,t,.12);
+  else set(A.lpE.frequency,hasDecel?18000:2500+load*15500);
   if(L['turbo-spool']){set(L['turbo-spool'].g.gain,S.boost*S.boost);set(L['turbo-spool'].src.playbackRate,.7+S.boost*.6)}
   if(L.supercharger){set(L.supercharger.g.gain,(.2+.8*S.thr)*Math.min(1,r/2500));set(L.supercharger.src.playbackRate,Math.min(3,Math.max(.3,r/REF.supercharger)))}
  }
