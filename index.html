@@ -170,7 +170,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v11</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v12</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -338,8 +338,6 @@ const SLOTS=[
  {k:'exhaust-mid',l:'Exhaust mid',t:'loop',bus:'exh',x:1,ref:c=>c.limit*.55,use:'ไม่บังคับ · ชั้นท่อไอเสียแยก'},
  {k:'exhaust-high',l:'Exhaust high',t:'loop',bus:'exh',x:1,ref:c=>c.limit*.78,use:'ไม่บังคับ · ชั้นท่อไอเสียแยก'},
  {k:'exhaust-pop',l:'Exhaust pops & bangs',t:'one',bus:'exh',use:'สุ่มเล่นตอนถอนคันเร่งที่รอบสูง'},
- {k:'rev-up',l:'Free rev · up (เกียร์ N)',t:'one',bus:'eng',use:'เสียงตบคันเร่งจริงตอนเกียร์ว่าง ถ้ามีหลายจังหวะ (events) จะสุ่มเล่น'},
- {k:'rev-down',l:'Free rev · down (เกียร์ N)',t:'one',bus:'eng',use:'เสียงรอบตกจริงหลังปล่อยคันเร่งตอนเกียร์ว่าง'},
  {k:'downshift',l:'Downshift (blip + crackle)',t:'one',bus:'eng',use:'เล่นตอนลดเกียร์ ถ้ามีหลายจังหวะในไฟล์ (events ใน manifest) จะสุ่มเล่น'},
  {k:'turbo-spool',l:'Turbo spool',t:'loop',bus:'tur',asp:'turbo',use:'วนเล่น · ดังตามแรงบูสต์'},
  {k:'blow-off',l:'Blow-off',t:'one',bus:'tur',asp:'turbo',use:'ตอนถอนคันเร่งขณะมีบูสต์'},
@@ -988,10 +986,9 @@ function step(dt){
   S.rpm=Math.max(0,S.rpm-S.rpm*dt*3-150*dt);if(!S.gps)S.v=Math.max(0,S.v-(drag+S.brk*32)*dt);S.batt+=(12.6-S.batt)*dt*2;
  }else if(S.gps){gpsDrive(dt)
  }else if(S.gear===0){
-  if(freeRev(dt,eff,run)){S.v=Math.max(0,S.v-(drag+S.brk*32)*dt)}else{
   const target=Math.max(idleBase(),car.idle*(S.temp<50?1.25:1)+eff*(car.limit-car.idle+600)),ir=idleRate();
   S.rpm+=(target-S.rpm)*Math.min(1,dt*(eff>.05&&target>idleBase()+50?2.8*car.resp:ir||1.5*car.fall))-S.brk*1800*dt;
-  S.rpm=Math.max(car.idle*(S.brk>.5?.92:1),S.rpm);S.free=S.rpm;S.v=Math.max(0,S.v-(drag+S.brk*32)*dt);}
+  S.rpm=Math.max(car.idle*(S.brk>.5?.92:1),S.rpm);S.free=S.rpm;S.v=Math.max(0,S.v-(drag+S.brk*32)*dt);
  }else if(S.blip>0){
   // clutch open during the blip: revs chase the target fast, the car coasts
   S.rpm+=(S.blipTgt-S.rpm)*Math.min(1,dt*24);S.free=S.rpm;S.v=Math.max(0,S.v-(drag+S.brk*34)*dt);
