@@ -170,7 +170,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v10</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v11</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -338,7 +338,9 @@ const SLOTS=[
  {k:'exhaust-mid',l:'Exhaust mid',t:'loop',bus:'exh',x:1,ref:c=>c.limit*.55,use:'ไม่บังคับ · ชั้นท่อไอเสียแยก'},
  {k:'exhaust-high',l:'Exhaust high',t:'loop',bus:'exh',x:1,ref:c=>c.limit*.78,use:'ไม่บังคับ · ชั้นท่อไอเสียแยก'},
  {k:'exhaust-pop',l:'Exhaust pops & bangs',t:'one',bus:'exh',use:'สุ่มเล่นตอนถอนคันเร่งที่รอบสูง'},
- {k:'downshift',l:'Downshift (blip + crackle)',t:'one',bus:'exh',use:'เล่นตอนลดเกียร์ ถ้ามีหลายจังหวะในไฟล์ (events ใน manifest) จะสุ่มเล่น'},
+ {k:'rev-up',l:'Free rev · up (เกียร์ N)',t:'one',bus:'eng',use:'เสียงตบคันเร่งจริงตอนเกียร์ว่าง ถ้ามีหลายจังหวะ (events) จะสุ่มเล่น'},
+ {k:'rev-down',l:'Free rev · down (เกียร์ N)',t:'one',bus:'eng',use:'เสียงรอบตกจริงหลังปล่อยคันเร่งตอนเกียร์ว่าง'},
+ {k:'downshift',l:'Downshift (blip + crackle)',t:'one',bus:'eng',use:'เล่นตอนลดเกียร์ ถ้ามีหลายจังหวะในไฟล์ (events ใน manifest) จะสุ่มเล่น'},
  {k:'turbo-spool',l:'Turbo spool',t:'loop',bus:'tur',asp:'turbo',use:'วนเล่น · ดังตามแรงบูสต์'},
  {k:'blow-off',l:'Blow-off',t:'one',bus:'tur',asp:'turbo',use:'ตอนถอนคันเร่งขณะมีบูสต์'},
  {k:'supercharger',l:'Supercharger whine',t:'loop',bus:'tur',asp:'sc',ref:c=>c.limit*.6,use:'วนเล่น · pitch ตามรอบ'},
@@ -530,7 +532,7 @@ function schedGrains(on,load){
  svScrub.gain.setTargetAtTime(Math.cos(wI*Math.PI/2)*(.62+.38*load),now,.12);
  // idle in the recordings sits ~7-8 dB under the revving part: lift it (full lift at idle, none from 2,400 rpm)
  const idleLift=1+1.3*Math.max(0,Math.min(1,(2400-R)/(2400-car.idle-200)));
- svBus.gain.setTargetAtTime(.66*idleLift*(S.cut>0?.35:1)*(S.duck>0?.3:1),now,S.duck>0?.03:S.cut>0?.05:.12);
+ const td=takeDuck();svBus.gain.setTargetAtTime(.66*idleLift*(S.cut>0?.35:1)*(S.duck>0?.3:1)*(1-td),now,td>0||FR.was?.025:S.duck>0?.03:S.cut>0?.05:.12);FR.was=td>0;
  // advance each voice's read position by what it played since the last frame
  const dt=svA?now-svT:0;svT=now;
  for(const v of svAll){if(now>v.t)v.pos+=Math.min(dt,now-v.t)*v.rate}
@@ -789,11 +791,35 @@ function catchAt(b,dur){
  return b._catch=Math.min(Math.max(k*.02,.3),Math.min(4,dur*.7));
 }
 let lastDs=-1;
+/* free revs in neutral from real recordings: a press plays a recorded rev-up, a lift plays a recorded rev-down;
+   the simulated RPM follows each take's timing, and the continuous engine sound is ducked while a take plays */
+const FR={tk:null,last:{},pg:0,was:false};
+function takeDuck(){const t=FR.tk;if(!t)return 0;const rem=t.dur-t.el;return rem>.1?1:Math.max(0,rem/.1)}
+function stopTake(f=.04){const t=FR.tk;if(!t)return;try{const n=ac.currentTime;t.g.gain.cancelScheduledValues(n);t.g.gain.setValueAtTime(t.g.gain.value,n);t.g.gain.linearRampToValueAtTime(0,n+f);t.src.stop(n+f+.01)}catch(e){}FR.tk=null}
+function startTake(k,to){
+ const b=BUF[k];if(!b||!ac)return false;
+ const ev=getEvents(car.id,k)||[[0,b.duration]];let i=Math.floor(Math.random()*ev.length);if(ev.length>1&&i===FR.last[k])i=(i+1)%ev.length;FR.last[k]=i;
+ stopTake();const [st,du]=ev[i],src=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+.005;
+ src.buffer=b;src.connect(g).connect(A.eng);src.start(t,st,Math.min(du,b.duration-st));
+ FR.tk={k,src,g,dur:du,el:0,from:S.rpm,to};return true;
+}
+// returns true while a take drives the RPM
+function freeRev(dt,eff,run){
+ const press=S.gasIn>.3&&FR.pg<=.3,lift=S.gasIn<.15&&FR.pg>=.15;FR.pg=S.gasIn;
+ if(!run||S.gear!==0||S.gps||!realMode()){if(FR.tk)stopTake();return false}
+ if(press&&S.rpm<4500&&BUF['rev-up'])startTake('rev-up',Math.min(car.limit-150,car.idle*(S.temp<50?1.25:1)+Math.max(eff,S.gasIn)*(car.limit-car.idle+600)));
+ else if(lift&&BUF['rev-down']&&((FR.tk&&FR.tk.k==='rev-up')||S.rpm>3500))startTake('rev-down',idleBase());
+ const t=FR.tk;if(!t)return false;
+ t.el+=dt;const x=Math.min(1,t.el/(t.dur*(t.k==='rev-up'?.85:.92)));
+ S.rpm=t.k==='rev-up'?t.from+(t.to-t.from)*(1-(1-x)*(1-x)):t.to+(t.from-t.to)*Math.pow(1-x,1.6);S.free=S.rpm;
+ if(t.el>=t.dur)FR.tk=null;
+ return true;
+}
 function playDownshift(){
- const b=BUF.downshift;if(ENGINE_ONLY||!b||!ac)return 0;
+ const b=BUF.downshift;if(!b||!ac)return 0;
  const ev=getEvents(car.id,'downshift')||[[0,b.duration]];let i=Math.floor(Math.random()*ev.length);if(ev.length>1&&i===lastDs)i=(i+1)%ev.length;lastDs=i;
  const [st,du]=ev[i],src=ac.createBufferSource(),g=ac.createGain(),rate=.97+Math.random()*.06;
- src.buffer=b;src.playbackRate.value=rate;g.gain.value=1;src.connect(g).connect(A.exh);src.start(ac.currentTime,st,Math.min(du,b.duration-st));
+ src.buffer=b;src.playbackRate.value=rate;g.gain.value=1;src.connect(g).connect(A.eng);src.start(ac.currentTime,st,Math.min(du,b.duration-st));
  return du/rate;
 }
 // keep the screen on while the engine runs (a locked iPhone stops both the sound and GPS)
@@ -943,6 +969,7 @@ function step(dt){
  const tgt=run?Math.max(S.gasIn,S.gps?G.thr:0):0;S.thr+=(tgt-S.thr)*Math.min(1,dt*(tgt>S.thr?9:6));
  S.brk+=(S.brkIn-S.brk)*Math.min(1,dt*10);
  if(run)S.fT+=dt;
+ if(FR.tk&&(S.gear!==0||!run||S.gps))stopTake();
  if(S.cut>0)S.cut-=dt;if(S.shift>0)S.shift-=dt;
  if(S.duck>0)S.duck-=dt;
  if(S.blip>0){S.blip-=dt;if(S.blip<=0&&run&&!S.dsReal){S.crackle=.65;pop(1.25)}}
@@ -961,9 +988,10 @@ function step(dt){
   S.rpm=Math.max(0,S.rpm-S.rpm*dt*3-150*dt);if(!S.gps)S.v=Math.max(0,S.v-(drag+S.brk*32)*dt);S.batt+=(12.6-S.batt)*dt*2;
  }else if(S.gps){gpsDrive(dt)
  }else if(S.gear===0){
+  if(freeRev(dt,eff,run)){S.v=Math.max(0,S.v-(drag+S.brk*32)*dt)}else{
   const target=Math.max(idleBase(),car.idle*(S.temp<50?1.25:1)+eff*(car.limit-car.idle+600)),ir=idleRate();
   S.rpm+=(target-S.rpm)*Math.min(1,dt*(eff>.05&&target>idleBase()+50?2.8*car.resp:ir||1.5*car.fall))-S.brk*1800*dt;
-  S.rpm=Math.max(car.idle*(S.brk>.5?.92:1),S.rpm);S.free=S.rpm;S.v=Math.max(0,S.v-(drag+S.brk*32)*dt);
+  S.rpm=Math.max(car.idle*(S.brk>.5?.92:1),S.rpm);S.free=S.rpm;S.v=Math.max(0,S.v-(drag+S.brk*32)*dt);}
  }else if(S.blip>0){
   // clutch open during the blip: revs chase the target fast, the car coasts
   S.rpm+=(S.blipTgt-S.rpm)*Math.min(1,dt*24);S.free=S.rpm;S.v=Math.max(0,S.v-(drag+S.brk*34)*dt);
