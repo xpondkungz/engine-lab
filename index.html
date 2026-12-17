@@ -87,6 +87,28 @@ body:not(.on):not(.crank) #svjDash .dimoff{opacity:.35}
 #svjDash .ala{fill:none;stroke:#7d8796;stroke-width:1.4}
 #svjDash .alab{fill:#2a2f38}
 #svjDash .alab.on{fill:#d9dee6}
+/* ---------- per-car clusters: 992 GT3 RS, 720S ---------- */
+.cdash{display:none;width:100%;overflow:visible;border-radius:26px;background:#040405;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 20px 50px rgba(0,0,0,.5)}
+body.gt3 #gt3Dash,body.m720 #m720Dash{display:block}
+body.gt3 #tach,body.gt3 #leds,body.m720 #tach,body.m720 #leds{display:none}
+body.gt3 .center,body.m720 .center{max-width:700px}
+.cdash text{font-family:var(--cond)}
+body:not(.on):not(.crank) .cdash .dimoff{opacity:.35}
+#gt3Dash .scr{fill:#0b0d10;stroke:#1d2026;stroke-width:1.5}
+#gt3Dash .sl{fill:#16181c}
+#gt3Dash .sl.on.g{fill:#2ee05a}#gt3Dash .sl.on.y{fill:#ffd21f}#gt3Dash .sl.on.r{fill:#ff2a1a}
+body.lim #gt3Dash .sl{fill:#3c7bff}
+#gt3Ndl{transition:transform .03s linear}
+#gt3Drs{fill:#1a1d22;stroke:#2a2e35}#gt3Drs.on{fill:#2ee05a;stroke:#2ee05a}
+#gt3DrsT{fill:#5d636d}#gt3Drs.on+#gt3DrsT{fill:#04140a}
+#m720Dash .ring{fill:#1c1d20}
+#m720Dash .ring.on{fill:#e8e9ec}#m720Dash .ring.on.hi{fill:#ff8000}
+body.lim #m720Dash .ring.on,body.lim #m720Dash .bar.on{fill:#ff2a1a}
+#m720Dash .bar{fill:#1c1d20}#m720Dash .bar.on{fill:#e8e9ec}#m720Dash .bar.on.hi{fill:#ff8000}
+#m720Dash{cursor:pointer}
+#m720Dash #m7Slim{display:none}
+#m720Dash.slim #m7Full{display:none}#m720Dash.slim #m7Slim{display:inline}
+
 #tach text{font-family:var(--cond)}
 .ring{fill:none;stroke:#222228;stroke-width:3}
 body.on .ring{stroke:rgba(255,80,30,.55)}
@@ -170,7 +192,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v13</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v14</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -242,6 +264,71 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
     <text x="150" y="278" fill="#8b8c94" font-size="10">CARICO ALA</text>
     <g id="svjLoad"></g>
     <text x="212" y="278" fill="#c9ccd2" font-size="11" font-weight="700" id="svjLoadTxt">0.0</text>
+   </g>
+  </svg>
+
+  <svg id="gt3Dash" class="cdash" viewBox="0 0 600 366" aria-label="911 GT3 RS instrument cluster">
+   <rect class="scr" x="6" y="58" width="132" height="250" rx="16"/>
+   <rect class="scr" x="462" y="58" width="132" height="250" rx="16"/>
+   <g id="gt3SlL"></g><g id="gt3SlR"></g>
+   <text x="22" y="84" fill="#8b9099" font-size="11" font-weight="700" letter-spacing="1">TRACK SCREEN</text>
+   <text x="22" y="122" fill="#8b9099" font-size="10">OIL TEMP</text><text id="gt3Oil" x="22" y="146" fill="#fff" font-size="24" font-weight="700">--°C</text>
+   <text x="22" y="176" fill="#8b9099" font-size="10">WATER</text><text id="gt3H2o" x="22" y="200" fill="#fff" font-size="24" font-weight="700">--°C</text>
+   <text x="22" y="230" fill="#8b9099" font-size="10">OIL PRESS</text><text id="gt3OilP" x="22" y="254" fill="#fff" font-size="24" font-weight="700">0.0 bar</text>
+   <text x="22" y="292" fill="#8b9099" font-size="10" id="gt3Mode">MODE · TRACK</text>
+   <rect id="gt3Drs" x="478" y="70" width="70" height="26" rx="6"/><text id="gt3DrsT" x="513" y="89" text-anchor="middle" font-size="15" font-weight="800" letter-spacing="1">DRS</text>
+   <g transform="translate(490 112)" fill="none" stroke="#5d636d" stroke-width="2">
+    <rect x="22" y="0" width="44" height="120" rx="18"/>
+    <rect x="0" y="14" width="14" height="30" rx="4"/><rect x="74" y="14" width="14" height="30" rx="4"/>
+    <rect x="0" y="78" width="16" height="32" rx="4"/><rect x="72" y="78" width="16" height="32" rx="4"/>
+   </g>
+   <g font-size="11" font-weight="700" fill="#e8e9ec">
+    <text x="478" y="120">2.0</text><text x="566" y="120" text-anchor="end">2.0</text>
+    <text x="478" y="184">1.9</text><text x="566" y="184" text-anchor="end">1.9</text>
+   </g>
+   <text x="534" y="262" text-anchor="middle" fill="#8b9099" font-size="10">TYRE PRESSURE · bar</text>
+   <text x="584" y="292" text-anchor="end" fill="#8b9099" font-size="10" id="gt3Trip">TRIP 0.0 km</text>
+   <circle cx="300" cy="190" r="168" fill="#0a0a0b" stroke="#2b2d31" stroke-width="3"/>
+   <circle cx="300" cy="190" r="160" fill="#050506"/>
+   <g id="gt3Ticks" class="dimoff"></g>
+   <text x="300" y="120" text-anchor="middle" fill="#9a9ea6" font-size="11" font-weight="700" letter-spacing="1">1/min x 1000</text>
+   <g id="gt3Ndl" transform="rotate(-135 300 190)">
+    <path d="M297 190 L299.2 52 L300.8 52 L303 190 Z" fill="#ff3b1d"/>
+   </g>
+   <circle cx="300" cy="190" r="22" fill="#121316" stroke="#2b2d31" stroke-width="2"/>
+   <text id="gt3Gear" x="300" y="290" text-anchor="middle" fill="#fff" font-size="64" font-weight="800">N</text>
+   <text id="gt3Spd" x="300" y="324" text-anchor="middle" fill="#e8e9ec" font-size="22" font-weight="700">0 km/h</text>
+   <text id="gt3Stat" x="300" y="250" text-anchor="middle" fill="#8b9099" font-size="11" letter-spacing="1">ENGINE OFF</text>
+  </svg>
+  <svg id="m720Dash" class="cdash" viewBox="0 0 600 366" aria-label="McLaren 720S driver display">
+   <g id="m7Full">
+    <rect x="4" y="20" width="592" height="326" rx="24" fill="#08090b" stroke="#1d2026"/>
+    <g id="m7Ring" class="dimoff"></g>
+    <g id="m7Nums" class="dimoff"></g>
+    <text id="m7Gear" x="300" y="206" text-anchor="middle" fill="#fff" font-size="108" font-weight="700">N</text>
+    <text id="m7Spd" x="300" y="252" text-anchor="middle" fill="#e8e9ec" font-size="30" font-weight="700">0</text>
+    <text x="300" y="270" text-anchor="middle" fill="#7d828b" font-size="11">km/h</text>
+    <text id="m7Rpm" x="300" y="112" text-anchor="middle" fill="#7d828b" font-size="12" letter-spacing="1">0 RPM</text>
+    <g font-size="11" font-weight="700" letter-spacing="1">
+     <text x="34" y="74" fill="#7d828b">HANDLING</text><text x="34" y="96" fill="#ff8000" font-size="18">SPORT</text>
+     <text x="34" y="132" fill="#7d828b">POWERTRAIN</text><text x="34" y="154" fill="#ff8000" font-size="18">SPORT</text>
+     <text x="34" y="300" fill="#7d828b">TRIP</text><text id="m7Trip" x="34" y="322" fill="#e8e9ec" font-size="18">0.0 km</text>
+     <text x="566" y="74" text-anchor="end" fill="#7d828b">OIL</text><text id="m7Oil" x="566" y="96" text-anchor="end" fill="#e8e9ec" font-size="18">--°C</text>
+     <text x="566" y="132" text-anchor="end" fill="#7d828b">BOOST</text><text id="m7Boost" x="566" y="154" text-anchor="end" fill="#e8e9ec" font-size="18">0.0 bar</text>
+     <text x="566" y="300" text-anchor="end" fill="#7d828b">FUEL</text>
+    </g>
+    <rect x="486" y="310" width="80" height="8" rx="4" fill="#1c1d20"/><rect x="486" y="310" width="58" height="8" rx="4" fill="#e8e9ec"/>
+    <text x="300" y="336" text-anchor="middle" fill="#4a4e55" font-size="10" letter-spacing="1">แตะเพื่อพับจอ · SLIM DISPLAY</text>
+   </g>
+   <g id="m7Slim">
+    <rect x="4" y="128" width="592" height="110" rx="16" fill="#08090b" stroke="#1d2026"/>
+    <g id="m7Bar"></g>
+    <text id="m7sGear" x="150" y="226" text-anchor="middle" fill="#fff" font-size="62" font-weight="700">N</text>
+    <text id="m7sSpd" x="330" y="218" text-anchor="middle" fill="#e8e9ec" font-size="40" font-weight="700">0</text>
+    <text x="330" y="232" text-anchor="middle" fill="#7d828b" font-size="10">km/h</text>
+    <text id="m7sRpm" x="530" y="214" text-anchor="middle" fill="#7d828b" font-size="16" font-weight="700">0</text>
+    <text x="530" y="228" text-anchor="middle" fill="#4a4e55" font-size="9">RPM</text>
+    <text x="40" y="214" fill="#ff8000" font-size="12" font-weight="700" letter-spacing="1">TRACK</text>
    </g>
   </svg>
  </section>
@@ -367,6 +454,8 @@ function setupCar(){
  K=car.limit/(RAT[0]*FD*(car.v1||82));
  MAX=Math.ceil((car.limit+300)/1000)*1000;car.red=car.limit-400;
  document.body.classList.toggle('svj',/^aventador-svj/.test(car.id));
+ document.body.classList.toggle('gt3',car.id==='porsche-911-gt3-rs');
+ document.body.classList.toggle('m720',car.id==='mclaren-720s');document.body.classList.remove('lim');
  if(S.gear>car.gears)S.gear=car.gears;
  $('carName').innerHTML=`${esc(car.brand+' '+car.name)}${car.var?`<small>${esc(car.var)}</small>`:''}`;
  $('carSpec').textContent=`${car.eng} · ${ASP[car.asp]} · ตัดรอบประมาณ ${car.limit.toLocaleString()} rpm · ${car.gears} เกียร์`;
@@ -1095,6 +1184,63 @@ function svjUpdate(shown,dt){
  if((SV.save=(SV.save||0)+dt)>5){SV.save=0;try{localStorage.setItem('el-odo',SV.odo.toFixed(2))}catch(e){}}
  const ld=Math.min(1,(S.v/300)**1.5);SV.ala.forEach((e,i)=>e.classList.toggle('on',ld*6>i+.01));$('svjLoadTxt').textContent=(ld*1.9).toFixed(1);
 }
+/* ---------- 992 GT3 RS cluster: round centre tach (0-10, red from 9), side screens with shift lights ---------- */
+const GT={cx:300,cy:190,a0:-135,a1:135,max:10000,sl:[],trip:0};
+const gtA=v=>GT.a0+(GT.a1-GT.a0)*Math.min(v,GT.max)/GT.max;
+function cdMk(t,at){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in at)e.setAttribute(k,at[k]);return e}
+function gt3Build(){
+ const g=$('gt3Ticks'),f=n=>n.toFixed(1),P=(a,r)=>[GT.cx+r*Math.sin(a*Math.PI/180),GT.cy-r*Math.cos(a*Math.PI/180)];
+ // red zone band 9-10
+ const band=[];for(let v=9000;v<=10000;v+=50)band.push(P(gtA(v),150));for(let v=10000;v>=9000;v-=50)band.push(P(gtA(v),136));
+ g.appendChild(cdMk('path',{d:'M'+band.map(q=>f(q[0])+' '+f(q[1])).join('L')+'Z',fill:'#d71a12'}));
+ for(let v=0;v<=10000;v+=250){
+  const maj=v%1000===0,mid=v%500===0,[x1,y1]=P(gtA(v),152),[x2,y2]=P(gtA(v),maj?128:mid?138:144);
+  g.appendChild(cdMk('line',{x1:f(x1),y1:f(y1),x2:f(x2),y2:f(y2),stroke:'#f2f2f2','stroke-width':maj?4:mid?2.4:1.4}));
+  if(maj){const [tx,ty]=P(gtA(v),106);const t=cdMk('text',{x:f(tx),y:f(ty+9),'text-anchor':'middle',fill:'#f4f4f4','font-size':26,'font-weight':700});t.textContent=v/1000;g.appendChild(t)}
+ }
+ // shift lights on the inner edges of both side screens, bottom to top
+ for(const [id,x] of [['gt3SlL',118],['gt3SlR',470]])for(let i=0;i<10;i++){
+  const e=cdMk('rect',{x,y:282-i*22,width:12,height:16,rx:3,class:'sl '+(i<4?'g':i<7?'y':'r')});$(id).appendChild(e);GT.sl.push([e,i]);
+ }
+}
+gt3Build();
+function gt3Update(shown,dt){
+ $('gt3Ndl').setAttribute('transform',`rotate(${gtA(shown).toFixed(2)} 300 190)`);
+ const lim=S.state==='run'&&S.rpm>=car.limit-60;document.body.classList.toggle('lim',lim&&Math.floor(ledT*14)%2===0);
+ const lo=car.limit-2600,k=Math.max(0,Math.min(10,(shown-lo)/(2400/10)));GT.sl.forEach(([e,i])=>e.classList.toggle('on',S.state==='run'&&k>i));
+ $('gt3Gear').textContent=S.gear?S.gear:'N';$('gt3Spd').textContent=Math.round(S.v)+' km/h';
+ $('gt3Stat').textContent=S.state==='run'?(S.cut>0?'REV LIMIT':''):S.state==='crank'?'CRANKING':'ENGINE OFF';
+ const run=S.state==='run';$('gt3H2o').textContent=Math.round(S.temp)+'°C';$('gt3Oil').textContent=Math.round(Math.max(S.temp-6,S.temp*.92))+'°C';
+ $('gt3OilP').textContent=(run?1.2+S.rpm/car.limit*3.8:0).toFixed(1)+' bar';
+ $('gt3Drs').classList.toggle('on',run&&S.gear>=2&&S.thr>.9&&S.v>60);
+ GT.trip+=S.v/3600*dt;$('gt3Trip').textContent='TRIP '+GT.trip.toFixed(1)+' km';
+}
+/* ---------- 720S driver display: full TFT with ring rev counter; tap to fold into the slim track display ---------- */
+const M7={cx:300,cy:180,r:150,a0:-140,a1:140,max:9000,N:72,ring:[],bar:[],n:-1,nb:-1,trip:0};
+function m720Build(){
+ const f=n=>n.toFixed(1),A=v=>M7.a0+(M7.a1-M7.a0)*v/M7.max,P=(a,r)=>[M7.cx+r*Math.sin(a*Math.PI/180),M7.cy-r*Math.cos(a*Math.PI/180)];
+ const st=M7.max/M7.N;
+ for(let i=0;i<M7.N;i++){
+  const v0=i*st+st*.12,v1=(i+1)*st-st*.12,q=[P(A(v0),M7.r),P(A(v1),M7.r),P(A(v1),M7.r-16),P(A(v0),M7.r-16)];
+  const e=cdMk('path',{d:'M'+q.map(p=>f(p[0])+' '+f(p[1])).join('L')+'Z',class:'ring'});e.dataset.v=(i+.5)*st;$('m7Ring').appendChild(e);M7.ring.push(e);
+ }
+ for(let k=0;k<=9;k++){const [tx,ty]=P(A(k*1000),M7.r-34);const t=cdMk('text',{x:f(tx),y:f(ty+7),'text-anchor':'middle',fill:k*1000>=8500?'#ff8000':'#9a9ea6','font-size':18,'font-weight':700});t.textContent=k;$('m7Nums').appendChild(t)}
+ for(let i=0;i<40;i++){const e=cdMk('rect',{x:20+i*14.1,y:142,width:11,height:22,rx:2,class:'bar'});e.dataset.v=(i+.5)*M7.max/40;$('m7Bar').appendChild(e);M7.bar.push(e)}
+ $('m720Dash').addEventListener('click',()=>$('m720Dash').classList.toggle('slim'));
+}
+m720Build();
+function m720Update(shown,dt){
+ const hi=car.limit-1200,run=S.state==='run';
+ const n=Math.round(Math.min(shown,M7.max)/(M7.max/M7.N));if(n!==M7.n){M7.n=n;M7.ring.forEach((e,i)=>{const on=i<n;e.classList.toggle('on',on);e.classList.toggle('hi',on&&+e.dataset.v>=hi)})}
+ const nb=Math.round(Math.min(shown,M7.max)/(M7.max/40));if(nb!==M7.nb){M7.nb=nb;M7.bar.forEach((e,i)=>{const on=i<nb;e.classList.toggle('on',on);e.classList.toggle('hi',on&&+e.dataset.v>=hi)})}
+ document.body.classList.toggle('lim',run&&S.rpm>=car.limit-60&&Math.floor(ledT*14)%2===0);
+ const g=S.gear?S.gear:'N',sp=Math.round(S.v),rp=Math.round(S.rpm/10)*10;
+ $('m7Gear').textContent=g;$('m7sGear').textContent=g;$('m7Spd').textContent=sp;$('m7sSpd').textContent=sp;$('m7sRpm').textContent=run?rp:0;
+ $('m7Rpm').textContent=run?(S.cut>0?'REV LIMIT':rp+' RPM'):S.state==='crank'?'CRANKING':'ENGINE OFF';
+ $('m7Oil').textContent=Math.round(Math.max(S.temp-6,S.temp*.92))+'°C';
+ $('m7Boost').textContent=(run?Math.max(0,(S.thr-.15)*1.2*Math.min(1,S.rpm/3500)):0).toFixed(1)+' bar';
+ M7.trip+=S.v/3600*dt;$('m7Trip').textContent=M7.trip.toFixed(1)+' km';
+}
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now;
  step(dt);updAudio();
@@ -1115,7 +1261,7 @@ function frame(now){
  [...$('gate').children].forEach((b,i)=>b.classList.toggle('on',i===S.gear));
  $('gpsTxt').textContent=!S.gps?'ปิด':G.fix?`${Math.round(G.kmh)} km/h · ±${Math.round(G.accu)} m`:'กำลังค้นหา…';
  heat.style.opacity=S.state==='run'?(.25+S.rpm/MAX*.75).toFixed(2):0;
- if(document.body.classList.contains('svj'))svjUpdate(shown,dt);
+ const bc=document.body.classList;if(bc.contains('svj'))svjUpdate(shown,dt);else if(bc.contains('gt3'))gt3Update(shown,dt);else if(bc.contains('m720'))m720Update(shown,dt);
  requestAnimationFrame(frame);
 }
 setupCar();loadCar();
