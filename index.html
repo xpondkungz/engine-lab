@@ -192,7 +192,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v17</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v18</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -371,6 +371,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
   <label for="mxEng">Engine <input type="range" id="mxEng" min="0" max="1.5" step="0.01" value="1"></label>
   <label for="mxExh" style="display:none">Exhaust <input type="range" id="mxExh" min="0" max="1.5" step="0.01" value="1"></label>
   <label for="mxBass">Bass <input type="range" id="mxBass" min="0" max="12" step="0.5" value="6"></label>
+  <label for="gpsLead">GPS ชดเชยดีเลย์ <b id="gpsLeadV">0.4 s</b> <input type="range" id="gpsLead" min="0" max="1.5" step="0.05" value="0.4"></label>
   <label for="mxTur">Turbo / SC <input type="range" id="mxTur" min="0" max="1.5" step="0.01" value="1"></label>
  </div>
  <div class="slots" id="slots"></div>
@@ -443,7 +444,7 @@ const slotKey=name=>{let b=name.toLowerCase().replace(/\.[^.]+$/,'').replace(/[\
 
 $('car').innerHTML=[...new Set(CARS.map(c=>c.brand))].map(b=>`<optgroup label="${b}">`+CARS.filter(c=>c.brand===b).map(c=>`<option value="${c.id}">${esc(c.name+(c.var?' · '+c.var:''))}</option>`).join('')+'</optgroup>').join('');
 let car=CARS[0];
-try{const k=localStorage.getItem('el-car');const f=CARS.find(c=>c.id===k);if(f)car=f;['vol','mxEng','mxExh','mxTur','mxBass'].forEach(id=>{const v=localStorage.getItem('el-'+id);if(v!==null)$(id).value=v})}catch(e){}
+try{const k=localStorage.getItem('el-car');const f=CARS.find(c=>c.id===k);if(f)car=f;['vol','mxEng','mxExh','mxTur','mxBass','gpsLead'].forEach(id=>{const v=localStorage.getItem('el-'+id);if(v!==null)$(id).value=v})}catch(e){}
 $('car').value=car.id;
 
 /* ---------- state & drivetrain ---------- */
@@ -1005,6 +1006,8 @@ addEventListener('keyup',e=>{
 });
 addEventListener('blur',()=>{S.gasIn=S.brkIn=0;$('gas').classList.remove('down');$('brake').classList.remove('down')});
 const fader=(id,node)=>$(id).oninput=e=>{if(ac)A[node].gain.value=+e.target.value;try{localStorage.setItem('el-'+id,e.target.value)}catch(_){}};
+const leadTxt=()=>$('gpsLeadV').textContent=(+$('gpsLead').value).toFixed(2).replace(/0$/,'')+' s';leadTxt();
+$('gpsLead').oninput=e=>{leadTxt();try{localStorage.setItem('el-gpsLead',e.target.value)}catch(_){}};
 $('mxBass').oninput=e=>{setBass(+e.target.value);try{localStorage.setItem('el-mxBass',e.target.value)}catch(_){}};
 fader('vol','master');fader('mxEng','eng');fader('mxExh','exh');fader('mxTur','tur');
 $('car').onchange=e=>{
@@ -1030,7 +1033,7 @@ function onPos(p){
  if(kmh!==null){
   const still=kmh<(c.accuracy>15?7:4.5);kmh=still?0:Math.min(kmh,400);const now=performance.now();if(still)G.a=0;
   // acceleration between fixes (km/h per s), smoothed; used to glide the speed between the ~1 s GPS updates
-  if(G.pk!==null){const fd=(now-G.t)/1000;if(fd>.2&&fd<3){const a=Math.max(-40,Math.min(40,(kmh-G.pk)/fd));G.a+=(a-G.a)*.55}else if(fd>=3)G.a=0}
+  if(G.pk!==null){const fd=(now-G.t)/1000;if(fd>.2&&fd<3){const a=Math.max(-40,Math.min(40,(kmh-G.pk)/fd));G.a+=(a-G.a)*(a*G.a<0||Math.abs(a)<Math.abs(G.a)*.5?.9:.55)}else if(fd>=3)G.a=0}
   G.pk=kmh;G.kmh=kmh;G.t=now;
  }
  if(!G.fix){G.fix=true;gb.classList.remove('wait');gb.classList.add('on');toast('เชื่อมต่อ GPS แล้ว ความเร็วจริงจะขับมาตรวัดและเสียง')}
@@ -1040,8 +1043,13 @@ gb.onclick=()=>S.gps?(gpsOff(),toast('ปิด GPS แล้ว กลับไ
 function gpsFollow(dt){
  // GPS gives a speed about once a second: extrapolate along the measured acceleration until the next fix,
  // then pass it through two smoothing stages so the speed (and so the RPM) moves as a continuous curve
- const age=G.t?Math.min(1.2,(performance.now()-G.t)/1000):0,pred=Math.max(0,G.kmh+G.a*age);
- G.vs+=(pred-G.vs)*Math.min(1,dt*4);S.v+=(G.vs-S.v)*Math.min(1,dt*4);
+ // lead (slider): also look this far ahead, to make up for the GPS fix being late, the smoothing below
+ // and the car audio path (CarPlay / Bluetooth). The look-ahead is capped so a sudden switch from
+ // accelerating to braking can't overshoot by more than ~20 km/h.
+ const age=G.t?Math.min(1.2,(performance.now()-G.t)/1000):0,lead=+$('gpsLead').value||0;
+ const ahead=Math.max(-20,Math.min(20,G.a*Math.min(1.8,age+lead*.5))),pred=Math.max(0,G.kmh+(G.kmh>0?ahead:0));
+ // more lead also means lighter smoothing (the smoothing itself is a delay)
+ const sk=4+lead*5;G.vs+=(pred-G.vs)*Math.min(1,dt*sk);S.v+=(G.vs-S.v)*Math.min(1,dt*sk);
  G.acc=G.a;
  const want=G.kmh===0||S.v<3&&G.a<1?0:G.a<-2.5?0:Math.max(0,Math.min(1,.2+G.a/14));
  G.thr+=(want-G.thr)*Math.min(1,dt*(want>G.thr?2:1.4));
