@@ -192,7 +192,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v19</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v20</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -593,15 +593,19 @@ function pickGrain(R,want,steady){
    target, crossfade (120 ms, phase-aligned) to a better-matching spot. Typically a few crossfades a second
    while revving and none at all while the RPM and the recording agree. */
 const STOL=.08,SXF=.12,SMIN=.1,FIN=new Float32Array(32).map((_,i)=>Math.sin(i/31*Math.PI/2)**2),FOUT=FIN.slice().reverse();
-let svA=null,svAll=[],svT=0,svSeg=0,svBus=null,svScrub=null,svI=null,svLT=0,svH=0,svLd=0;
+let svHs=null,svLm=null,svA=null,svAll=[],svT=0,svSeg=0,svBus=null,svScrub=null,svI=null,svLT=0,svH=0,svLd=0;
 const svRpm=p=>{const i=Math.round((p-GR.off)/GR.hop);return i>=0&&i<GR.rpm.length?GR.rpm[i]:0};
 function svPick(R,steady,cur,far){
  // candidates need at least 0.4 s of unbroken mapped audio ahead (GR.run = mapped frames ahead, incl. itself)
  if(!GR.run){GR.run=new Int32Array(GR.rpm.length);for(let i=GR.rpm.length-1;i>=0;i--)GR.run[i]=GR.rpm[i]>0?1+(GR.run[i+1]||0):0}
- const want=steady?R*(1-.6*STOL):R,room=i=>GR.run[i]*GR.hop>=.4;let mn=Infinity;
+ // on the throttle, never use audio recorded while lifting off (falling revs, overrun): it sounds wrong
+ // under load even pitched to the right RPM. Off the throttle every part of the recording is fair game.
+ const onT=S.thr>.3&&GR.hasFall&&svPick.ok!==false,dirOk=i=>!onT||GR.dir[i]>=0;
+ const want=steady?R*(1-.6*STOL):R,room=i=>GR.run[i]*GR.hop>=.4&&dirOk(i);let mn=Infinity;
  for(const i of GR.idx){if(!room(i))continue;const c=Math.abs(Math.log(GR.rpm[i]/want));if(c<mn)mn=c}
  let best=null,bd=Infinity;
  for(const i of GR.idx){if(!room(i)||Math.abs(Math.log(GR.rpm[i]/want))>mn+.01)continue;const t=i*GR.hop+GR.off,d=far?-GR.run[i]:cur===null?0:Math.abs(t-cur);if(d<bd){bd=d;best=t}}
+ if(best===null&&onT){svPick.ok=false;best=svPick(R,steady,cur,far);svPick.ok=true}
  return best;
 }
 function svVoice(p,t,R,fade,xf=SXF){
@@ -619,7 +623,13 @@ function svReset(){
 function schedGrains(on,load){
  if(!on||!GR){svReset();return}
  const now=ac.currentTime,R=Math.max(S.rpm,300),steady=Math.abs(S.dr)<R*.07;
- if(!svBus){svBus=ac.createGain();svBus.connect(A.lpE);svScrub=ac.createGain();svScrub.connect(svBus)}
+ if(!svBus){svBus=ac.createGain();svBus.connect(A.lpE);svScrub=ac.createGain();
+  // pitch-stretch compensation: playing a recording faster shifts its whole tone up (thin, "chipmunk"),
+  // so when the RPM runs past what was recorded, tilt the tone back down: less top end, more body
+  svHs=ac.createBiquadFilter();svHs.type='highshelf';svHs.frequency.value=1600;
+  svLm=ac.createBiquadFilter();svLm.type='peaking';svLm.frequency.value=260;svLm.Q.value=.8;
+  svScrub.connect(svHs).connect(svLm).connect(svBus)}
+ if(svA){const x=Math.max(0,Math.log2(svA.rate)-.12);svHs.gain.setTargetAtTime(-14*x,now,.08);svLm.gain.setTargetAtTime(5*x,now,.08)}
  // idle blend: the seamless idle loop near idle, the scrub engine above it (equal-power crossover)
  // a recorded idle file (here the cold-idle hang) becomes a second idle loop at its own RPM
  if(BUF.idle&&(!GR.idleC||GR.idleC.src!==BUF.idle)){const lc=loopFrom(BUF.idle,0,BUF.idle.duration,REF.idle||car.idle);GR.idleC=lc?Object.assign(lc,{src:BUF.idle}):null}
@@ -653,7 +663,9 @@ function schedGrains(on,load){
  const cand=age>.05?svPick(R,steady,svA.pos,endSoon):null,gain=cand===null?0:mis-Math.abs(Math.log(svRpm(cand)/R));
  // steady or falling revs: the rate keeps the pitch exact, so allow more drift and fade longer (fewer, softer joins)
  const fall=S.dr<0,tol=steady?.2:fall?.13:STOL,xf=steady?.3:fall?.2:SXF;
- if(cand!==null&&((gain>tol&&age>SMIN)||gain>tol+.1||endSoon)){
+ // on the throttle while the playing spot is lift-off audio: leave it now for the best on-throttle spot
+ const liftNow=S.thr>.3&&GR.hasFall&&GR.dir[Math.max(0,Math.min(GR.dir.length-1,Math.round((svA.pos-GR.off)/GR.hop)))]<0;
+ if(cand!==null&&((gain>tol&&age>SMIN)||gain>tol+.1||endSoon||(liftNow&&age>.05))){
   const t=now+.02,ref=svA.pos+(t-now)*svA.rate,p=gAlign(ref,cand,R);
   const o=svA;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.setValueCurveAtTime(FOUT.map(x=>x*o.g.gain.value),t,xf);o.end=t+xf+.02;o.src.stop(o.end);
   svA=svVoice(p,t,R,true,xf);svSeg=now;
