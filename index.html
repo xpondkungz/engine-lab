@@ -192,7 +192,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v16</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v17</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -721,10 +721,14 @@ function startLoops(){
  }
 }
 function stopLoops(){for(const k in L){try{L[k].src.stop()}catch(e){}L[k].g.disconnect();delete L[k]}}
-function playOne(k,{rate=1,gain=1}={}){
+function playOne(k,{rate=1,gain=1,bass=0}={}){
  const b=BUF[k],s=SLOTS.find(x=>x.k===k);if(!b||!ac)return 0;
  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;src.playbackRate.value=rate;g.gain.value=gain;
- src.connect(g).connect(s.bus==='exh'?A.exh:s.bus==='tur'?A.tur:A.eng);src.start();return b.duration/rate;
+ let n=src;
+ // extra low end for this sound only (the start): a shelf for weight and a peak on the starter/catch thump
+ if(bass){const sh=ac.createBiquadFilter(),pk=ac.createBiquadFilter();sh.type='lowshelf';sh.frequency.value=160;sh.gain.value=bass;
+  pk.type='peaking';pk.frequency.value=75;pk.Q.value=1;pk.gain.value=bass*.7;n=n.connect(sh).connect(pk)}
+ n.connect(g).connect(s.bus==='exh'?A.exh:s.bus==='tur'?A.tur:A.eng);src.start();return b.duration/rate;
 }
 let prev=null;
 function preview(k){
@@ -950,7 +954,7 @@ function toggleEngine(){
   S.state='crank';S.crankT=0;S.sweep=0;body.classList.add('crank');keepAwake(true);
   const real=realMode(),k=S.temp<50?(BUF['cold-start']?'cold-start':'warm-start'):(BUF['warm-start']?'warm-start':'cold-start');
   let dur=0;
-  if(real&&BUF[k])dur=playOne(k,{gain:GR?lvGain(lvOf(BUF[k])):1});
+  if(real&&BUF[k])dur=playOne(k,{gain:GR?lvGain(lvOf(BUF[k])):1,bass:7});
   if(dur){S.crankDur=catchAt(BUF[k],dur);S.loopAt=ac.currentTime+Math.max(S.crankDur,dur-.8)}
   else{S.crankDur=1.1;S.loopAt=ac?ac.currentTime+1.1:0;if(ac&&(!real||fillOn))synthStarter()}
  }else{
