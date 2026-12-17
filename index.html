@@ -192,7 +192,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v14</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v15</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -1266,6 +1266,20 @@ function frame(now){
 }
 setupCar();loadCar();
 requestAnimationFrame(frame);
+
+/* self-update: iPhone (esp. Home Screen apps) keeps an old copy of the page; check the server copy and reload when it is newer */
+(function(){
+ if(!/^https?:$/.test(location.protocol))return;
+ const cur=+($('ver').textContent.replace(/\D/g,''))||0;let busy=false;
+ async function check(){
+  if(busy||(typeof S!=='undefined'&&S.state==='run'))return;busy=true;
+  try{const h=await (await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text();
+   const m=h.match(/id="ver">v(\d+)/),n=m?+m[1]:0;
+   if(n>cur)location.replace(location.pathname+'?v='+n);
+  }catch(e){}busy=false;
+ }
+ check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+})();
 }
 </script>
 </body>
