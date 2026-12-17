@@ -170,7 +170,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v12</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v13</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -338,7 +338,7 @@ const SLOTS=[
  {k:'exhaust-mid',l:'Exhaust mid',t:'loop',bus:'exh',x:1,ref:c=>c.limit*.55,use:'ไม่บังคับ · ชั้นท่อไอเสียแยก'},
  {k:'exhaust-high',l:'Exhaust high',t:'loop',bus:'exh',x:1,ref:c=>c.limit*.78,use:'ไม่บังคับ · ชั้นท่อไอเสียแยก'},
  {k:'exhaust-pop',l:'Exhaust pops & bangs',t:'one',bus:'exh',use:'สุ่มเล่นตอนถอนคันเร่งที่รอบสูง'},
- {k:'downshift',l:'Downshift (blip + crackle)',t:'one',bus:'eng',use:'เล่นตอนลดเกียร์ ถ้ามีหลายจังหวะในไฟล์ (events ใน manifest) จะสุ่มเล่น'},
+ {k:'downshift',l:'Downshift (blip + crackle)',t:'one',bus:'exh',use:'เล่นตอนลดเกียร์ ถ้ามีหลายจังหวะในไฟล์ (events ใน manifest) จะสุ่มเล่น'},
  {k:'turbo-spool',l:'Turbo spool',t:'loop',bus:'tur',asp:'turbo',use:'วนเล่น · ดังตามแรงบูสต์'},
  {k:'blow-off',l:'Blow-off',t:'one',bus:'tur',asp:'turbo',use:'ตอนถอนคันเร่งขณะมีบูสต์'},
  {k:'supercharger',l:'Supercharger whine',t:'loop',bus:'tur',asp:'sc',ref:c=>c.limit*.6,use:'วนเล่น · pitch ตามรอบ'},
@@ -814,10 +814,10 @@ function freeRev(dt,eff,run){
  return true;
 }
 function playDownshift(){
- const b=BUF.downshift;if(!b||!ac)return 0;
+ const b=BUF.downshift;if(ENGINE_ONLY||!b||!ac)return 0;
  const ev=getEvents(car.id,'downshift')||[[0,b.duration]];let i=Math.floor(Math.random()*ev.length);if(ev.length>1&&i===lastDs)i=(i+1)%ev.length;lastDs=i;
  const [st,du]=ev[i],src=ac.createBufferSource(),g=ac.createGain(),rate=.97+Math.random()*.06;
- src.buffer=b;src.playbackRate.value=rate;g.gain.value=1;src.connect(g).connect(A.eng);src.start(ac.currentTime,st,Math.min(du,b.duration-st));
+ src.buffer=b;src.playbackRate.value=rate;g.gain.value=1;src.connect(g).connect(A.exh);src.start(ac.currentTime,st,Math.min(du,b.duration-st));
  return du/rate;
 }
 // keep the screen on while the engine runs (a locked iPhone stops both the sound and GPS)
