@@ -192,7 +192,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v15</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v16</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -370,6 +370,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
  <div class="mixer">
   <label for="mxEng">Engine <input type="range" id="mxEng" min="0" max="1.5" step="0.01" value="1"></label>
   <label for="mxExh" style="display:none">Exhaust <input type="range" id="mxExh" min="0" max="1.5" step="0.01" value="1"></label>
+  <label for="mxBass">Bass <input type="range" id="mxBass" min="0" max="12" step="0.5" value="6"></label>
   <label for="mxTur">Turbo / SC <input type="range" id="mxTur" min="0" max="1.5" step="0.01" value="1"></label>
  </div>
  <div class="slots" id="slots"></div>
@@ -442,7 +443,7 @@ const slotKey=name=>{let b=name.toLowerCase().replace(/\.[^.]+$/,'').replace(/[\
 
 $('car').innerHTML=[...new Set(CARS.map(c=>c.brand))].map(b=>`<optgroup label="${b}">`+CARS.filter(c=>c.brand===b).map(c=>`<option value="${c.id}">${esc(c.name+(c.var?' · '+c.var:''))}</option>`).join('')+'</optgroup>').join('');
 let car=CARS[0];
-try{const k=localStorage.getItem('el-car');const f=CARS.find(c=>c.id===k);if(f)car=f;['vol','mxEng','mxExh','mxTur'].forEach(id=>{const v=localStorage.getItem('el-'+id);if(v!==null)$(id).value=v})}catch(e){}
+try{const k=localStorage.getItem('el-car');const f=CARS.find(c=>c.id===k);if(f)car=f;['vol','mxEng','mxExh','mxTur','mxBass'].forEach(id=>{const v=localStorage.getItem('el-'+id);if(v!==null)$(id).value=v})}catch(e){}
 $('car').value=car.id;
 
 /* ---------- state & drivetrain ---------- */
@@ -496,8 +497,28 @@ function mkGrain(buf,m){
  if(idx.length<=20)return null;
  const fill=new Float32Array(rpm.length);let last=rpm[idx[0]];for(let i=0;i<rpm.length;i++){if(rpm[i]>0)last=rpm[i];fill[i]=last}
  const G0={buf,data:buf.getChannelData(0),hop:+m.hop,off:+m.offset||0,rpm,fill,dir,idx,hasFall:idx.some(i=>dir[i]<0)};
- G0.idle=mkIdleLoop(G0);return G0;
+ G0.idle=mkIdleLoop(G0);lvEnv(G0);return G0;
 }
+/* even loudness: every recording is pulled toward one target level (LV.T) so idle, mid revs, the top end
+   and the start all play at about the same volume. LV.K < 1 keeps a little of the natural rise with RPM. */
+const LV={T:.12,K:.95,lo:.35,hi:3};
+const lvGain=r=>Math.max(LV.lo,Math.min(LV.hi,Math.pow(LV.T/Math.max(r,1e-4),LV.K)));
+// loudness of a buffer (or part of it): RMS of 0.1 s blocks, 75th percentile, so silence and single peaks don't count
+function lvOf(b,t0=0,t1=b.duration){
+ const d=b.getChannelData(0),sr=b.sampleRate,B=Math.round(.1*sr),a=Math.floor(t0*sr),z=Math.min(d.length,Math.floor(t1*sr)),r=[];
+ for(let i=a;i+B<=z;i+=B){let e=0;for(let j=i;j<i+B;j+=2)e+=d[j]*d[j];r.push(Math.sqrt(e/(B/2)))}
+ if(!r.length)return LV.T;r.sort((x,y)=>x-y);return r[Math.floor(r.length*.75)]||LV.T;
+}
+// per-frame loudness of the grain recording (0.3 s window), read while it plays
+function lvEnv(g){
+ const d=g.data,sr=g.buf.sampleRate,H=Math.round(g.hop*sr),n=g.rpm.length,e=new Float32Array(n),env=new Float32Array(n),W=Math.round(.15/g.hop);
+ for(let k=0;k<n;k++){const a=Math.floor((k*g.hop+g.off)*sr);let s=0,c=0;for(let j=a;j<a+H&&j<d.length;j+=2){s+=d[j]*d[j];c++}e[k]=c?s/c:0}
+ for(let k=0;k<n;k++){let s=0,c=0;for(let j=Math.max(0,k-W);j<=Math.min(n-1,k+W);j++){s+=e[j];c++}env[k]=Math.sqrt(s/c)}
+ g.env=env;
+ // target = the recording's typical revving level, so revs stay about as they were and the quiet parts come up
+ const v=g.idx.map(i=>env[i]).sort((x,y)=>x-y);if(v.length)LV.T=v[Math.floor(v.length*.6)];
+}
+const lvAt=p=>{if(!GR||!GR.env)return 1;const i=Math.max(0,Math.min(GR.env.length-1,Math.round((p-GR.off)/GR.hop)));return lvGain(GR.env[i])};
 // idle: the longest stretch of the map near the lowest RPM, made into a seamless loop (1 s equal-power seam,
 // looped by the audio engine itself, so it never stops or restarts however the phone schedules frames)
 function mkIdleLoop(g){
@@ -586,8 +607,8 @@ function svVoice(p,t,R,fade,xf=SXF){
  const src=ac.createBufferSource(),g=ac.createGain(),rate=Math.min(2,Math.max(.5,R/(svRpm(p)||R)));
  src.buffer=GR.buf;src.playbackRate.setValueAtTime(rate,t);
  if(fade){g.gain.setValueAtTime(0,t);g.gain.setValueCurveAtTime(FIN,t,xf)}else g.gain.value=1;
- src.connect(g).connect(svScrub);src.start(t,p);
- const v={src,g,pos:p,rate,t,end:null};svAll.push(v);return v;
+ const lv=ac.createGain();lv.gain.value=lvAt(p);src.connect(g).connect(lv).connect(svScrub);src.start(t,p);
+ const v={src,g,lv,pos:p,rate,t,end:null};svAll.push(v);return v;
 }
 function svReset(){
  if(svAll.length){const now=ac.currentTime;for(const v of svAll){try{v.g.gain.cancelScheduledValues(now);v.g.gain.setTargetAtTime(0,now,.015);v.src.stop(now+.1)}catch(e){}}}
@@ -612,13 +633,12 @@ function schedGrains(on,load){
   const u=svH;
   const same=svI&&svI.length===layers.length&&svI.every((v,i)=>v.buf===layers[i].buf);
   if(!same){if(svI)for(const v of svI)try{v.g.gain.setTargetAtTime(0,now,.03);v.src.stop(now+.2)}catch(e){}
-   svI=layers.map(l=>{const src=ac.createBufferSource(),g=ac.createGain();src.buffer=l.buf;src.loop=true;g.gain.value=0;src.connect(g).connect(svBus);src.start(now+.01,Math.random()*l.buf.duration);return {src,g,buf:l.buf}})}
+   svI=layers.map(l=>{const src=ac.createBufferSource(),g=ac.createGain(),lv=ac.createGain();if(l.lv===undefined)l.lv=lvGain(lvOf(l.buf))*.8;lv.gain.value=l.lv;src.buffer=l.buf;src.loop=true;g.gain.value=0;src.connect(g).connect(lv).connect(svBus);src.start(now+.01,Math.random()*l.buf.duration);return {src,g,buf:l.buf}})}
   layers.forEach((l,i)=>{const w=two?(i?Math.sin(u*Math.PI/2):Math.cos(u*Math.PI/2)):1;
    svI[i].g.gain.setTargetAtTime(Math.sin(wI*Math.PI/2)*w,now,.06);svI[i].src.playbackRate.setTargetAtTime(Math.min(2,Math.max(.5,R/l.rpm)),now,.03)});
  }
  svScrub.gain.setTargetAtTime(Math.cos(wI*Math.PI/2)*(.62+.38*load),now,.12);
- // idle in the recordings sits ~7-8 dB under the revving part: lift it (full lift at idle, none from 2,400 rpm)
- const idleLift=1+1.3*Math.max(0,Math.min(1,(2400-R)/(2400-car.idle-200)));
+  const idleLift=1; // levels are matched by LV now
  const td=takeDuck();svBus.gain.setTargetAtTime(.66*idleLift*(S.cut>0?.35:1)*(S.duck>0?.3:1)*(1-td),now,td>0||FR.was?.025:S.duck>0?.03:S.cut>0?.05:.12);FR.was=td>0;
  // advance each voice's read position by what it played since the last frame
  const dt=svA?now-svT:0;svT=now;
@@ -637,7 +657,7 @@ function schedGrains(on,load){
   const o=svA;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.setValueCurveAtTime(FOUT.map(x=>x*o.g.gain.value),t,xf);o.end=t+xf+.02;o.src.stop(o.end);
   svA=svVoice(p,t,R,true,xf);svSeg=now;
  }
- for(const v of svAll){const r=svRpm(v.pos)||R;v.rate=Math.min(2,Math.max(.5,R/r));if(now>v.t+.005)v.src.playbackRate.setTargetAtTime(v.rate,now,.025)}
+ for(const v of svAll){const r=svRpm(v.pos)||R;v.rate=Math.min(2,Math.max(.5,R/r));if(now>v.t+.005){v.src.playbackRate.setTargetAtTime(v.rate,now,.025);v.lv.gain.setTargetAtTime(lvAt(v.pos),now,.08)}}
 }
 function ensureCtx(){
  if(ac)return ac;
@@ -645,10 +665,17 @@ function ensureCtx(){
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
  ac=new (window.AudioContext||window.webkitAudioContext)();
  const g=v=>{const n=ac.createGain();n.gain.value=v;return n};
- A.comp=ac.createDynamicsCompressor();A.comp.threshold.value=-12;A.comp.ratio.value=4;A.comp.knee.value=10;
- A.master=g(+$('vol').value);A.master.connect(A.comp).connect(ac.destination);
+ // master: leveling compressor (evens out what LV leaves) -> makeup gain -> limiter (no clipping)
+ A.comp=ac.createDynamicsCompressor();A.comp.threshold.value=-28;A.comp.ratio.value=4;A.comp.knee.value=12;A.comp.attack.value=.008;A.comp.release.value=.25;
+ A.mk=g(2);A.lim=ac.createDynamicsCompressor();A.lim.threshold.value=-3;A.lim.knee.value=0;A.lim.ratio.value=20;A.lim.attack.value=.002;A.lim.release.value=.1;
+ A.master=g(+$('vol').value);A.master.connect(A.comp).connect(A.mk).connect(A.lim).connect(ac.destination);
  A.eng=g(+$('mxEng').value);A.exh=g(+$('mxExh').value);A.tur=g(+$('mxTur').value);
- [A.eng,A.exh,A.tur].forEach(b=>b.connect(A.master));
+ // bass: low shelf for weight + a peak around 60 Hz for the low rumble; sub-sonic rumble below 28 Hz cut
+ A.bass=ac.createBiquadFilter();A.bass.type='lowshelf';A.bass.frequency.value=140;
+ A.bassP=ac.createBiquadFilter();A.bassP.type='peaking';A.bassP.frequency.value=62;A.bassP.Q.value=1.1;
+ A.hp=ac.createBiquadFilter();A.hp.type='highpass';A.hp.frequency.value=28;A.hp.Q.value=.7;
+ setBass(+$('mxBass').value);A.eng.connect(A.hp).connect(A.bass).connect(A.bassP).connect(A.master);
+ [A.exh,A.tur].forEach(b=>b.connect(A.master));
  // sample loop paths: load filter -> gate -> bus
  A.lpE=ac.createBiquadFilter();A.lpE.type='lowpass';A.lpE.frequency.value=18000;A.lpE.Q.value=.5;
  A.gateE=g(0);A.lpE.connect(A.gateE).connect(A.eng);
@@ -670,6 +697,7 @@ function ensureCtx(){
  synthProfile();
  return ac;
 }
+function setBass(db){if(!A.bass)return;A.bass.gain.value=db;A.bassP.gain.value=db*.5}
 function shaper(k){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c}
 function noiseBuf(sec){const b=ac.createBuffer(1,ac.sampleRate*sec,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
 function synthProfile(){if(!ac)return;const h=H[car.h];A.o1.setPeriodicWave(ac.createPeriodicWave(new Float32Array(h.length),new Float32Array(h)));A.gs.gain.value=car.sub*.5;A.tu.type=car.asp==='sc'?'sawtooth':'sine'}
@@ -922,7 +950,7 @@ function toggleEngine(){
   S.state='crank';S.crankT=0;S.sweep=0;body.classList.add('crank');keepAwake(true);
   const real=realMode(),k=S.temp<50?(BUF['cold-start']?'cold-start':'warm-start'):(BUF['warm-start']?'warm-start':'cold-start');
   let dur=0;
-  if(real&&BUF[k])dur=playOne(k);
+  if(real&&BUF[k])dur=playOne(k,{gain:GR?lvGain(lvOf(BUF[k])):1});
   if(dur){S.crankDur=catchAt(BUF[k],dur);S.loopAt=ac.currentTime+Math.max(S.crankDur,dur-.8)}
   else{S.crankDur=1.1;S.loopAt=ac?ac.currentTime+1.1:0;if(ac&&(!real||fillOn))synthStarter()}
  }else{
@@ -973,6 +1001,7 @@ addEventListener('keyup',e=>{
 });
 addEventListener('blur',()=>{S.gasIn=S.brkIn=0;$('gas').classList.remove('down');$('brake').classList.remove('down')});
 const fader=(id,node)=>$(id).oninput=e=>{if(ac)A[node].gain.value=+e.target.value;try{localStorage.setItem('el-'+id,e.target.value)}catch(_){}};
+$('mxBass').oninput=e=>{setBass(+e.target.value);try{localStorage.setItem('el-mxBass',e.target.value)}catch(_){}};
 fader('vol','master');fader('mxEng','eng');fader('mxExh','exh');fader('mxTur','tur');
 $('car').onchange=e=>{
  car=CARS.find(c=>c.id===e.target.value);try{localStorage.setItem('el-car',car.id)}catch(_){}
