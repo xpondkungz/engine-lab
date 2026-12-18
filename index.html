@@ -213,7 +213,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v26</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v27</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -498,7 +498,7 @@ const CARS=[
  {id:'ferrari-488-pista',brand:'Ferrari',name:'488 Pista',eng:'3.9 L V8 twin-turbo',asp:'turbo',cyl:8,h:'8f',idle:1000,limit:8000,gears:7,resp:1.15,fall:1.1,pops:.5,tq:1.1,lope:.06,sub:.15},
  {id:'mclaren-720s',brand:'McLaren',name:'720S',eng:'4.0 L V8 twin-turbo',asp:'turbo',cyl:8,h:'8f',idle:950,limit:8500,gears:7,resp:1.15,fall:1.1,pops:.55,tq:1.1,lope:.06,sub:.15},
  {id:'mclaren-765lt',brand:'McLaren',name:'765LT',eng:'4.0 L V8 twin-turbo',asp:'turbo',cyl:8,h:'8f',idle:1050,limit:8500,gears:7,resp:1.2,fall:1.15,pops:.6,tq:1.15,lope:.06,sub:.15},
- {id:'porsche-911-gt3-rs',brand:'Porsche',name:'911 GT3 RS',var:'992',eng:'4.0 L flat-6',asp:'na',cyl:6,h:'6',idle:950,limit:9000,gears:7,resp:1.5,fall:1.4,pops:.4,tq:.8,lope:.1,sub:.2},
+ {id:'porsche-911-gt3-rs',brand:'Porsche',name:'911 GT3 RS',var:'992',eng:'4.0 L flat-6',asp:'na',cyl:6,h:'6',idle:950,flare:1.64,limit:9000,gears:7,resp:1.5,fall:1.4,pops:.4,tq:.8,lope:.1,sub:.2},
  {id:'bmw-m4-g82',brand:'BMW',name:'M4 Competition',var:'G82',eng:'3.0 L inline-6 twin-turbo',asp:'turbo',cyl:6,h:'6i',idle:750,limit:7200,gears:8,resp:1,fall:1,pops:.6,tq:.9,lope:.08,sub:.15},
  {id:'nissan-gtr-r35',brand:'Nissan',name:'GT-R',var:'R35',eng:'3.8 L V6 twin-turbo',asp:'turbo',cyl:6,h:'6',idle:750,limit:7100,gears:6,resp:1,fall:1,pops:.35,tq:.95,lope:.1,sub:.2},
  {id:'dodge-challenger-hellcat',brand:'Dodge',name:'Challenger SRT Hellcat',eng:'6.2 L V8 supercharged',asp:'sc',cyl:8,h:'8',idle:700,limit:6200,gears:8,resp:.9,fall:.85,pops:.4,tq:1.3,lope:.4,sub:.6,v1:70}
@@ -1174,7 +1174,7 @@ function idleBase(){
  const cold=car.idle*(S.temp<50?1.25:1),t=S.fT;
  if(t>=14)return cold;
  if(t<.45)return car.idle*2.75;
- if(t<11.3)return car.idle*1.95*(1+.006*Math.sin(t*5.3)+.004*Math.sin(t*12.1));
+ if(t<11.3)return car.idle*(car.flare||1.95)*(1+.006*Math.sin(t*5.3)+.004*Math.sin(t*12.1));
  return cold;
 }
 const idleRate=()=>S.fT<.45?7:S.fT<1.4?3:S.fT<11.3?5:S.fT<14?1.1:null;
