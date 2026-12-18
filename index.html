@@ -213,7 +213,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v28</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v29</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -492,16 +492,16 @@ const H={
  6:[0,1,.9,.45,.6,.3,.38,.22,.22,.12,.12,.08],'6i':[0,1,.7,.5,.45,.3,.25,.15,.12,.08]
 };
 const CARS=[
- {id:'aventador-svj-capristo',gr:[3.91,2.44,1.81,1.46,1.19,.97,.84],fd:3.72,tr:.355,brand:'Lamborghini',name:'Aventador SVJ',var:'Capristo straight pipe',eng:'6.5 L V12',asp:'na',cyl:12,h:'12',idle:900,limit:8700,gears:7,resp:1.4,fall:1.35,pops:1,tq:1.15,lope:.06,sub:.14},
- {id:'huracan-sto',gr:[3.13,2.59,1.96,1.57,1.27,1.03,.85],fd:4.15,tr:.352,brand:'Lamborghini',name:'Huracán STO',eng:'5.2 L V10',asp:'na',cyl:10,h:'10',idle:1000,limit:8500,gears:7,resp:1.35,fall:1.3,pops:.6,tq:.95,lope:.1,sub:.2},
- {id:'ferrari-812',gr:[3.08,2.19,1.63,1.29,1.03,.84,.69],fd:4.18,tr:.364,brand:'Ferrari',name:'812 Superfast',eng:'6.5 L V12',asp:'na',cyl:12,h:'12',idle:1000,limit:8900,gears:7,resp:1.4,fall:1.25,pops:.3,tq:1.15,lope:.04,sub:.08},
- {id:'ferrari-488-pista',gr:[3.08,2.19,1.63,1.29,1.03,.84,.69],fd:4.44,tr:.346,brand:'Ferrari',name:'488 Pista',eng:'3.9 L V8 twin-turbo',asp:'turbo',cyl:8,h:'8f',idle:1000,limit:8000,gears:7,resp:1.15,fall:1.1,pops:.5,tq:1.1,lope:.06,sub:.15},
- {id:'mclaren-720s',gr:[3.98,2.61,1.91,1.48,1.2,1,.86],fd:3.31,tr:.346,brand:'McLaren',name:'720S',eng:'4.0 L V8 twin-turbo',asp:'turbo',cyl:8,h:'8f',idle:950,limit:8500,gears:7,resp:1.15,fall:1.1,pops:.55,tq:1.1,lope:.06,sub:.15},
- {id:'mclaren-765lt',gr:[3.98,2.61,1.91,1.48,1.2,1,.86],fd:3.81,tr:.346,brand:'McLaren',name:'765LT',eng:'4.0 L V8 twin-turbo',asp:'turbo',cyl:8,h:'8f',idle:1050,limit:8500,gears:7,resp:1.2,fall:1.15,pops:.6,tq:1.15,lope:.06,sub:.15},
- {id:'porsche-911-gt3-rs',gr:[3.75,2.38,1.72,1.34,1.11,.96,.84],fd:4.47,tr:.358,brand:'Porsche',name:'911 GT3 RS',var:'992',eng:'4.0 L flat-6',asp:'na',cyl:6,h:'6',idle:950,flare:1.64,limit:9000,gears:7,resp:1.5,fall:1.4,pops:.4,tq:.8,lope:.1,sub:.2},
- {id:'bmw-m4-g82',gr:[5,3.2,2.14,1.72,1.31,1,.82,.64],fd:3.15,tr:.34,brand:'BMW',name:'M4 Competition',var:'G82',eng:'3.0 L inline-6 twin-turbo',asp:'turbo',cyl:6,h:'6i',idle:750,limit:7200,gears:8,resp:1,fall:1,pops:.6,tq:.9,lope:.08,sub:.15},
- {id:'nissan-gtr-r35',gr:[4.06,2.3,1.6,1.25,1,.8],fd:3.7,tr:.354,brand:'Nissan',name:'GT-R',var:'R35',eng:'3.8 L V6 twin-turbo',asp:'turbo',cyl:6,h:'6',idle:750,limit:7100,gears:6,resp:1,fall:1,pops:.35,tq:.95,lope:.1,sub:.2},
- {id:'dodge-challenger-hellcat',gr:[4.71,3.14,2.1,1.67,1.29,1,.84,.67],fd:2.62,tr:.364,brand:'Dodge',name:'Challenger SRT Hellcat',eng:'6.2 L V8 supercharged',asp:'sc',cyl:8,h:'8',idle:700,limit:6200,gears:8,resp:.9,fall:.85,pops:.4,tq:1.3,lope:.4,sub:.6,v1:70}
+ {id:'aventador-svj-capristo',pw:1.83,vmax:350,gr:[3.91,2.44,1.81,1.46,1.19,.97,.84],fd:3.72,tr:.355,brand:'Lamborghini',name:'Aventador SVJ',var:'Capristo straight pipe',eng:'6.5 L V12',asp:'na',cyl:12,h:'12',idle:900,limit:8700,gears:7,resp:1.4,fall:1.35,pops:1,tq:1.15,lope:.06,sub:.14},
+ {id:'huracan-sto',pw:2.17,vmax:310,gr:[3.13,2.59,1.96,1.57,1.27,1.03,.85],fd:4.15,tr:.352,brand:'Lamborghini',name:'Huracán STO',eng:'5.2 L V10',asp:'na',cyl:10,h:'10',idle:1000,limit:8500,gears:7,resp:1.35,fall:1.3,pops:.6,tq:.95,lope:.1,sub:.2},
+ {id:'ferrari-812',pw:1.89,vmax:340,gr:[3.08,2.19,1.63,1.29,1.03,.84,.69],fd:4.18,tr:.364,brand:'Ferrari',name:'812 Superfast',eng:'6.5 L V12',asp:'na',cyl:12,h:'12',idle:1000,limit:8900,gears:7,resp:1.4,fall:1.25,pops:.3,tq:1.15,lope:.04,sub:.08},
+ {id:'ferrari-488-pista',pw:1.68,vmax:340,gr:[3.08,2.19,1.63,1.29,1.03,.84,.69],fd:4.44,tr:.346,brand:'Ferrari',name:'488 Pista',eng:'3.9 L V8 twin-turbo',asp:'turbo',cyl:8,h:'8f',idle:1000,limit:8000,gears:7,resp:1.15,fall:1.1,pops:.5,tq:1.1,lope:.06,sub:.15},
+ {id:'mclaren-720s',pw:1.67,vmax:341,gr:[3.98,2.61,1.91,1.48,1.2,1,.86],fd:3.31,tr:.346,brand:'McLaren',name:'720S',eng:'4.0 L V8 twin-turbo',asp:'turbo',cyl:8,h:'8f',idle:950,limit:8500,gears:7,resp:1.15,fall:1.1,pops:.55,tq:1.1,lope:.06,sub:.15},
+ {id:'mclaren-765lt',pw:1.51,vmax:330,gr:[3.98,2.61,1.91,1.48,1.2,1,.86],fd:3.81,tr:.346,brand:'McLaren',name:'765LT',eng:'4.0 L V8 twin-turbo',asp:'turbo',cyl:8,h:'8f',idle:1050,limit:8500,gears:7,resp:1.2,fall:1.15,pops:.6,tq:1.15,lope:.06,sub:.15},
+ {id:'porsche-911-gt3-rs',pw:2.1,vmax:296,gr:[3.75,2.38,1.72,1.34,1.11,.96,.84],fd:4.47,tr:.358,brand:'Porsche',name:'911 GT3 RS',var:'992',eng:'4.0 L flat-6',asp:'na',cyl:6,h:'6',idle:950,flare:1.64,limit:9000,gears:7,resp:1.5,fall:1.4,pops:.4,tq:.8,lope:.1,sub:.2},
+ {id:'bmw-m4-g82',pw:1.54,vmax:290,gr:[5,3.2,2.14,1.72,1.31,1,.82,.64],fd:3.15,tr:.34,brand:'BMW',name:'M4 Competition',var:'G82',eng:'3.0 L inline-6 twin-turbo',asp:'turbo',cyl:6,h:'6i',idle:750,limit:7200,gears:8,resp:1,fall:1,pops:.6,tq:.9,lope:.08,sub:.15},
+ {id:'nissan-gtr-r35',pw:2.19,vmax:315,gr:[4.06,2.3,1.6,1.25,1,.8],fd:3.7,tr:.354,brand:'Nissan',name:'GT-R',var:'R35',eng:'3.8 L V6 twin-turbo',asp:'turbo',cyl:6,h:'6',idle:750,limit:7100,gears:6,resp:1,fall:1,pops:.35,tq:.95,lope:.1,sub:.2},
+ {id:'dodge-challenger-hellcat',pw:1.61,vmax:320,gr:[4.71,3.14,2.1,1.67,1.29,1,.84,.67],fd:2.62,tr:.364,brand:'Dodge',name:'Challenger SRT Hellcat',eng:'6.2 L V8 supercharged',asp:'sc',cyl:8,h:'8',idle:700,limit:6200,gears:8,resp:.9,fall:.85,pops:.4,tq:1.3,lope:.4,sub:.6,v1:70}
 ];
 const ASP={na:'Naturally aspirated',turbo:'Twin-turbo',sc:'Supercharged'};
 const SLOTS=[
@@ -546,6 +546,10 @@ function setupCar(){
  if(car.gr&&car.gr.length===car.gears){RAT=car.gr.slice();FD=car.fd;K=60/(3.6*2*Math.PI*car.tr)}
  else{RAT=Array.from({length:car.gears},(_,i)=>a*Math.pow(b/a,i/(car.gears-1)));FD=3.7;K=car.limit/(RAT[0]*FD*(car.v1||82))}
  MAX=Math.ceil((car.limit+300)/1000)*1000;car.red=car.limit-400;
+ // air drag sized so full throttle in the best gear just balances it at the car's real top speed
+ if(car.vmax){const vt=car.vmax*1.01,bst=car.asp==='turbo'?1.4:1;let best=0;
+  for(const g of RAT){let r=vt*g*FD*K;if(r>car.limit*1.03)continue;r=Math.min(r,car.limit);const tq=car.tq*(.55+.45*Math.sin(Math.PI*Math.min(r/car.limit,1)*.95))*bst;best=Math.max(best,tq*g*FD*K*.22*(car.pw||1))}
+  car.cd=best>.5?(best-.4)/(vt*vt):.00008}
  document.body.classList.toggle('svj',/^aventador-svj/.test(car.id));
  document.body.classList.toggle('gt3',car.id==='porsche-911-gt3-rs');
  document.body.classList.toggle('m720',car.id==='mclaren-720s'||car.id==='mclaren-765lt');
@@ -1224,7 +1228,7 @@ function step(dt){
  if(S.thr>.6)S.peakThr=1;
  if(run&&S.thr<.08&&S.peakThr){if(car.asp==='turbo'&&S.boost>.35){blowOff();S.boost*=.3}S.overrun=1.3;S.peakThr=0}
  if(S.overrun>0){S.overrun-=dt;if(run&&S.duck<=0&&S.thr<.08&&S.rpm>car.limit*.4&&Math.random()<dt*10*car.pops)pop()}
- const drag=.00008*S.v*S.v+.4;
+ const drag=(car.cd||.00008)*S.v*S.v+.4;
  if(S.state==='crank'){
   S.crankT+=dt;S.rpm=200+Math.sin(S.crankT*55)*60;S.batt=10.6+Math.random()*.2;
   S.sweep=Math.sin(Math.min(S.crankT/S.crankDur,1)*Math.PI)*MAX;
@@ -1240,8 +1244,8 @@ function step(dt){
   // clutch open during the blip: revs chase the target fast, the car coasts
   S.rpm+=(S.blipTgt-S.rpm)*Math.min(1,dt*24);S.free=S.rpm;S.v=Math.max(0,S.v-(drag+S.brk*34)*dt);
  }else{
-  const gr=RAT[S.gear-1],k=gr*FD*K,thrust=eff*torque(S.rpm)*gr*FD*K*.22,eb=eff<.05?S.rpm*.0007*gr:0;
-  S.v=Math.max(0,S.v+(thrust-drag-S.brk*34-eb)*dt);
+  const gr=RAT[S.gear-1],k=gr*FD*K,thrust=eff*torque(S.rpm)*gr*FD*K*.22*(car.pw||1),eb=eff<.05?S.rpm*.0007*gr:0;
+  S.v=Math.max(0,Math.min(car.vmax||999,S.v+(thrust-drag-S.brk*34-eb)*dt));
   const coupled=S.v*k;
   // pulling away: the clutch slips at the launch revs and that slip shrinks as the wheel speed comes up,
   // so the revs merge into the gear smoothly (no drop from launch revs to wheel revs)
