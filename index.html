@@ -205,15 +205,55 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
  .keys{display:none}
 }
 @media(prefers-reduced-motion:reduce){#start{animation:none}#flash.go{animation:none}#toast{transition:none}}
+
+#intro{position:fixed;inset:0;z-index:10000;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#16161d 0%,#07070a 60%,#030304 100%);display:flex;align-items:center;justify-content:center;transition:opacity .9s ease,visibility .9s;cursor:pointer}
+#intro.out{opacity:0;visibility:hidden;pointer-events:none}
+#intro .rd{position:absolute;left:-10%;right:-10%;top:60%;height:1px;background:linear-gradient(90deg,transparent,#e10600 30%,#e10600 70%,transparent);opacity:.7}
+#intro .sl{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);animation:iSpd .7s linear infinite;opacity:0}
+@keyframes iSpd{0%{transform:translateX(60vw);opacity:0}15%{opacity:1}100%{transform:translateX(-60vw);opacity:0}}
+#iCar{position:absolute;left:50%;bottom:40%;width:min(600px,86vw);margin-left:calc(min(600px,86vw) / -2);transform:translateX(-110vw);animation:iDrive 2.4s cubic-bezier(.55,0,.2,1) .2s forwards;will-change:transform}
+#iCar svg{display:block;width:100%;height:auto;filter:drop-shadow(0 0 18px rgba(225,6,0,.25))}
+@keyframes iDrive{to{transform:translateX(110vw)}}
+.puff{position:absolute;left:2%;bottom:24%;width:44px;height:44px;margin-left:-22px;margin-bottom:-22px;border-radius:50%;background:radial-gradient(circle,rgba(230,230,238,.6) 0%,rgba(150,150,160,.28) 45%,rgba(60,60,70,0) 72%);opacity:0;animation:iPuff 1.9s ease-out forwards}
+@keyframes iPuff{0%{opacity:0;transform:translate(0,0) scale(.35)}18%{opacity:.85}100%{opacity:0;transform:translate(-150px,-54px) scale(3.4)}}
+#iTitle{position:absolute;bottom:calc(60% + 26px);left:0;right:0;text-align:center;font-weight:900;letter-spacing:.32em;font-size:clamp(22px,5vw,38px);color:#f4f4f7;opacity:0;animation:iIn .9s ease 2.45s forwards;text-shadow:0 0 22px rgba(225,6,0,.35)}
+#iTitle b{color:#e10600;font-weight:900}
+#iSub{position:absolute;top:calc(60% + 22px);left:0;right:0;text-align:center;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.3em;color:#8a8a96;opacity:0;animation:iIn .9s ease 2.7s forwards}
+#iLoad{position:absolute;top:calc(60% + 58px);left:50%;transform:translateX(-50%);width:min(240px,60vw);opacity:0;animation:iIn .6s ease 2.7s forwards}
+#iTrack{height:2px;background:#22222a;border-radius:2px;overflow:hidden}
+#iBar{height:100%;width:0;background:linear-gradient(90deg,#e10600,#ff5a4a);transition:width .35s ease}
+#iTxt{margin-top:10px;text-align:center;font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#6d6d78}
+@keyframes iIn{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#iCar{animation-duration:.01s}.puff{display:none}}
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true">
+ <div class="rd"></div><div class="sl" style="top:44%"></div><div class="sl" style="top:52%;animation-delay:.2s"></div><div class="sl" style="top:68%;animation-delay:.1s"></div><div class="sl" style="top:76%;animation-delay:.35s"></div>
+ <div id="iCar">
+  <span class="puff" style="animation-delay:.35s"></span><span class="puff" style="animation-delay:.6s;margin-left:6px"></span><span class="puff" style="animation-delay:.85s;margin-bottom:10px"></span><span class="puff" style="animation-delay:1.05s;margin-left:-8px;margin-bottom:-6px"></span><span class="puff" style="animation-delay:1.3s;margin-left:10px"></span><span class="puff" style="animation-delay:1.55s;margin-bottom:12px"></span>
+  <svg viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">
+   <defs><linearGradient id="ig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a56"/><stop offset=".55" stop-color="#1a1a21"/><stop offset="1" stop-color="#0a0a0d"/></linearGradient></defs>
+   <path d="M30 168 L36 150 Q44 140 62 138 L150 126 L226 84 Q250 72 282 70 L380 72 Q414 74 432 92 L468 118 Q540 122 566 134 Q584 142 584 156 L586 166 Q586 172 578 172 L44 172 Q30 172 30 168 Z" fill="url(#ig)"/>
+   <path d="M236 92 L290 86 L376 88 Q392 90 402 102 L424 118 L262 122 L236 106 Z" fill="#050508" opacity=".9"/>
+   <path d="M60 152 L560 152" stroke="#e10600" stroke-width="3" opacity=".9"/>
+   <path d="M500 104 L560 96 L562 104 L502 112Z" fill="#101014"/>
+   <path d="M34 148 L50 144 L52 156 L36 160Z" fill="#ff1f1f"/>
+   <path d="M566 132 L584 140 L580 146 L562 140Z" fill="#fff6d6"/>
+   <circle cx="148" cy="170" r="40" fill="#050507"/><circle cx="148" cy="170" r="24" fill="#2a2a32" stroke="#c9c9d2" stroke-width="3"/><circle cx="148" cy="170" r="6" fill="#e10600"/>
+   <circle cx="470" cy="170" r="42" fill="#050507"/><circle cx="470" cy="170" r="25" fill="#2a2a32" stroke="#c9c9d2" stroke-width="3"/><circle cx="470" cy="170" r="6" fill="#e10600"/>
+  </svg>
+ </div>
+ <div id="iTitle">ENGINE <b>LAB</b></div>
+ <div id="iSub">ENGINE SOUND SIMULATOR</div>
+ <div id="iLoad"><div id="iTrack"><div id="iBar"></div></div><div id="iTxt">LOADING SOUNDS</div></div>
+</div>
 <div id="heat"></div><div id="flash"></div><div id="toast" role="status"></div>
 <div class="app">
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v31</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v32</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -1506,6 +1546,31 @@ requestAnimationFrame(frame);
  check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 })();
 }
+
+(function(){
+ const intro=document.getElementById('intro');
+ if(!intro)return;
+ if(/[?&]v=/.test(location.search)){intro.remove();return}
+ const bar=document.getElementById('iBar'),txt=document.getElementById('iTxt');
+ const ids=[...document.querySelectorAll('#car option')].map(o=>o.value);
+ let total=ids.length,done=0;
+ const paint=()=>{const p=total?done/total:0;bar.style.width=(p*100).toFixed(0)+'%';txt.textContent=done>=total?'READY':'LOADING SOUNDS '+done+'/'+total};
+ const tick=()=>{done++;paint()};
+ const jobs=ids.map(async id=>{
+  let files=[];
+  try{const r=await fetch(`audio/${id}/manifest.json`);if(r.ok)files=[...new Set((await r.text()).match(/[\w.-]+\.m4a/g)||[])]}catch(e){}
+  total+=files.length;tick();
+  await Promise.all(files.map(f=>fetch(`audio/${id}/${f}`).then(r=>r.arrayBuffer()).catch(()=>{}).then(tick)));
+ });
+ paint();
+ const t0=performance.now();let closed=false;
+ const close=()=>{if(closed)return;closed=true;intro.classList.add('out');setTimeout(()=>intro.remove(),1000)};
+ const loaded=Promise.all(jobs);
+ const minWait=new Promise(r=>setTimeout(r,3900));
+ const cap=new Promise(r=>setTimeout(r,9000));
+ Promise.race([Promise.all([loaded,minWait]),cap]).then(close);
+ intro.addEventListener('click',close);
+})();
 </script>
 </body>
 </html>
