@@ -65,6 +65,8 @@ body.on .stat::before{background:var(--red);box-shadow:0 0 12px var(--red)}
 .badge.real{color:var(--ok);border-color:rgba(34,224,122,.5);background:rgba(34,224,122,.08)}
 .badge.part{color:var(--warn);border-color:rgba(255,176,0,.5);background:rgba(255,176,0,.08)}
 .badge.syn{color:#ff8a80;border-color:rgba(255,43,28,.5);background:rgba(255,43,28,.08)}
+.badge.soon{color:#9a9aa4;border-color:rgba(154,154,164,.45);background:rgba(154,154,164,.08)}
+.badge[hidden]{display:none}
 #leds{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;width:72%;margin:0 auto 6px}
 #leds i{height:10px;border-radius:5px;background:#1d1d22;border:1px solid rgba(255,255,255,.06)}
 #leds i.g{background:var(--ok);box-shadow:0 0 10px var(--ok)}
@@ -253,7 +255,7 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
 <header>
  <div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v32</span></small></div>
+  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v33</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
@@ -572,7 +574,8 @@ const ENGINE_ONLY=true;
 const slotsFor=c=>SLOTS.filter(s=>(!s.asp||s.asp===c.asp)&&!(ENGINE_ONLY&&s.bus==='exh'));
 const slotKey=name=>{let b=name.toLowerCase().replace(/\.[^.]+$/,'').replace(/[\s_]+/g,'-');b=ALIAS[b]||b;return SLOTS.some(s=>s.k===b)?b:null};
 
-$('car').innerHTML=[...new Set(CARS.map(c=>c.brand))].map(b=>`<optgroup label="${b}">`+CARS.filter(c=>c.brand===b).map(c=>`<option value="${c.id}">${esc(c.name+(c.var?' · '+c.var:''))}</option>`).join('')+'</optgroup>').join('');
+const SOON_IDS=['ferrari-488-pista','bmw-m4-g82','dodge-challenger-hellcat'];
+$('car').innerHTML=[...new Set(CARS.map(c=>c.brand))].map(b=>`<optgroup label="${b}">`+CARS.filter(c=>c.brand===b).map(c=>`<option value="${c.id}"${SOON_IDS.includes(c.id)?' style="color:#9a9aa4"':''}>${esc(c.name+(c.var?' · '+c.var:''))}${SOON_IDS.includes(c.id)?' · COMING SOON':''}</option>`).join('')+'</optgroup>').join('');
 let car=CARS[0];
 try{const k=localStorage.getItem('el-car');const f=CARS.find(c=>c.id===k);if(f)car=f;['vol','mxEng','mxExh','mxTur','mxBass','gpsLead'].forEach(id=>{const v=localStorage.getItem('el-'+id);if(v!==null)$(id).value=v})}catch(e){}
 $('car').value=car.id;
@@ -927,14 +930,9 @@ function borrowed(){
 }
 function renderBadge(){
  const b=$('srcBadge');
- if(loading){b.className='badge part';b.textContent='กำลังโหลดเสียง…';return}
- const n=coreKeys().filter(k=>BUF[k]).length;
- if(!realMode()){b.className='badge syn';b.textContent='SYNTH FALLBACK · ไม่ใช่เสียงรถจริง · ยังไม่มีไฟล์เสียงของรถคันนี้ · กด "โหลดโฟลเดอร์" ในส่วน Sound library ด้านล่างเพื่อใช้เสียงจริง';return}
- const f=synthFilled();
- const bw=borrowed(),bt=bw.length?` · ${bw.join(', ')}`:'';
- if(GR){b.className='badge '+(f.length||bw.length?'part':'real');b.textContent='SAMPLE MODE · GRAIN จากช่วงเร่งรอบจริง'+(f.length?` · สังเคราะห์: ${f.join(', ')}`:'')+bt;return}
- b.className='badge '+(n===5&&!f.length&&!bw.length?'real':'part');
- b.textContent=`SAMPLE MODE · ใช้ไฟล์เสียงที่โหลด ${n}/5 ชั้นรอบ`+(n<5?' · ช่วงที่ขาดใช้การยืด pitch':'')+(f.length?` · สังเคราะห์: ${f.join(', ')}`:'')+bt;
+ if(loading){b.hidden=false;b.className='badge part';b.textContent='กำลังโหลดเสียง…';return}
+ if(!realMode()){b.hidden=false;b.className='badge soon';b.textContent='COMING SOON';return}
+ b.hidden=true;
 }
 function renderSlots(){
  $('slots').innerHTML=slotsFor(car).map(s=>{
