@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ENGINE LAB">
 <meta name="theme-color" content="#08080a">
+<link rel="icon" href="logo.jpg" type="image/jpeg">
 <title>ENGINE LAB</title>
 <meta name="claude:search" content="ENGINE LAB is a car engine sound simulator styled as a dark supercar cockpit. You pick a vehicle preset, start the engine, rev, brake and shift while recorded engine samples are crossfaded and pitch-shifted by RPM and load, with a sound library where each car's own recordings are loaded and missing samples are flagged. It shows a tachometer, shift lights, speedometer, temperature and battery, has a GPS speed sync mode and a clearly labeled synthesized fallback. Also known as a revving simulator or engine audio sampler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +25,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-grad
 .app{min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;max-width:1300px;margin:0 auto;padding:12px max(16px,3vw) 16px;gap:10px}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
-.brand svg{width:38px;height:38px}
+.brand .logo{width:40px;height:40px;object-fit:contain;filter:invert(1);border-radius:6px;flex:none}
 .brand b{font:800 26px/1 var(--cond);font-style:italic}
 .brand b i{color:var(--red)}
 .brand small{display:block;color:var(--dim);font-size:13px;line-height:1.2}
@@ -247,15 +248,15 @@ kbd{font:600 12px Saira,sans-serif;color:var(--ink);border:1px solid var(--line)
   </svg>
  </div>
  <div id="iTitle">ENGINE <b>LAB</b></div>
- <div id="iSub">ENGINE SOUND SIMULATOR</div>
+ <div id="iSub">BY MN3D STUDIO</div>
  <div id="iLoad"><div id="iTrack"><div id="iBar"></div></div><div id="iTxt">LOADING SOUNDS</div></div>
 </div>
 <div id="heat"></div><div id="flash"></div><div id="toast" role="status"></div>
 <div class="app">
 <header>
  <div class="brand">
-  <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff2b1c" stroke-width="3" stroke-dasharray="80 27" transform="rotate(135 20 20)"/><path d="M20 20 31 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#fff"/></svg>
-  <div><b>ENGINE <i>LAB</i></b><small>Car engine sound simulator · <span id="ver">v34</span></small></div>
+  <img class="logo" src="logo.jpg" alt="MN3D Studio logo">
+  <div><b>ENGINE <i>LAB</i></b><small>by MN3D Studio · <span id="ver">v35</span></small></div>
  </div>
  <label class="ctl" for="car">Vehicle <select id="car"></select></label>
  <button id="gpsBtn" class="btn" type="button" aria-pressed="false">GPS SYNC</button>
